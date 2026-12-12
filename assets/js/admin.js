@@ -250,7 +250,7 @@ const PANES = {
     const s = 'site';
     return `<div class="pane">${head('Thông tin tiệm', 'Tên, địa chỉ, số điện thoại, link và giờ mở cửa hiển thị trên mọi trang.')}
       <div class="box"><h2>Cơ bản</h2><div class="grid2">${txt(`${s}.name`, 'Tên tiệm')}${txt(`${s}.short`, 'Tên ngắn (logo)')}</div>
-        ${txt(`${s}.tagline`, 'Khẩu hiệu')}<div class="grid2">${txt(`${s}.phone`, 'Số điện thoại', { type: 'tel' })}${txt(`${s}.street`, 'Đường')}</div>${txt(`${s}.district`, 'Quận, thành phố')}</div>
+        ${txt(`${s}.tagline`, 'Khẩu hiệu')}<div class="grid2">${txt(`${s}.phone`, 'Số điện thoại', { type: 'tel' })}${txt(`${s}.street`, 'Thôn, đường')}</div>${txt(`${s}.district`, 'Xã (phường), thành phố')}</div>
       <div class="box"><h2>Liên kết</h2>${txt(`${s}.links.zalo`, 'Link Zalo', { ph: 'https://zalo.me/09...' })}${txt(`${s}.links.facebook`, 'Link Facebook')}${txt(`${s}.links.maps`, 'Link Google Maps')}</div>
       <div class="box"><h2>Giờ mở cửa</h2><div class="rows">${(A.data.site.hours || []).map((h, i) => `<div class="row">${tools(`${s}.hours`, i, A.data.site.hours.length, h.label)}
         <div class="grid3">${txt(`${s}.hours.${i}.label`, 'Tên hiển thị')}${txt(`${s}.hours.${i}.open`, 'Mở cửa', { type: 'time' })}${txt(`${s}.hours.${i}.close`, 'Đóng cửa', { type: 'time' })}</div>

@@ -3,12 +3,12 @@
   "short": "MyMy",
   "tagline": "Đẹp tinh tế trong từng chi tiết",
   "phone": "0393 971 176",
-  "street": "Đường Nguyễn Trãi",
-  "district": "Quận 5, TP. Hồ Chí Minh",
+  "street": "Vinh Thanh",
+  "district": "Xã Phú Vinh, TP. Huế",
   "links": {
     "zalo": "https://zalo.me/0393971176",
-    "facebook": "https://www.facebook.com/",
-    "maps": "https://www.google.com/maps/search/?api=1&query=Nguy%E1%BB%85n+Tr%C3%A3i+Qu%E1%BA%ADn+5"
+    "facebook": "https://www.facebook.com/mymy0403",
+    "maps": "https://www.google.com/maps/dir/?api=1&destination=16.432088,107.783506"
   },
   "hours": [
     { "label": "Thứ Hai đến thứ Sáu", "days": [1, 2, 3, 4, 5], "open": "09:00", "close": "21:00" },
