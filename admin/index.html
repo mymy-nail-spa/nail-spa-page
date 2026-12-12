@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Quản trị web: MyMy Nail & Spa</title>
+  <meta name="theme-color" content="#3a2418">
+  <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Great+Vibes&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/mymy.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body class="adm">
+  <header class="adm__bar">
+    <a class="logo" href="../" title="Xem web"><span class="logo__name" data-short>MyMy</span><span class="logo__sub">Quản trị</span></a>
+    <div class="adm__bar-right">
+      <span class="adm__mode" data-mode hidden></span>
+      <a class="btn btn--sm btn--line adm__view" href="../" target="_blank" rel="noopener">Xem web</a>
+      <button class="btn btn--sm btn--gold" type="button" data-save disabled>Lưu lên web</button>
+      <button class="round round--static" type="button" data-logout aria-label="Đăng xuất" title="Đăng xuất" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Kết nối -->
+  <section class="adm__login" data-login hidden>
+    <div class="card">
+      <span class="script" style="font-size:40px">Xin chào chủ tiệm</span>
+      <h1>Đăng nhập quản trị</h1>
+      <form class="adm__form" data-login-form>
+        <label class="field"><span class="field__label">Tên đăng nhập</span><input name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="field"><span class="field__label">Mật khẩu</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <label class="check"><input type="checkbox" name="remember" checked> Ghi nhớ trên máy này</label>
+        <p class="adm__status" role="status" data-login-status></p>
+        <button class="btn btn--block" type="submit">Đăng nhập</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Bảng điều khiển -->
+  <div class="adm__app" data-app hidden>
+    <nav class="adm__nav" aria-label="Mục quản lý" data-nav></nav>
+    <main class="adm__main" data-main></main>
+  </div>
+
+  <div class="adm__saving" data-saving hidden><div class="card"><span class="spinner"></span><p data-saving-text>Đang lưu...</p></div></div>
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+  <script type="module" src="../assets/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "id": "massage", "name": "Massage body", "desc": "Thư giãn cơ, giảm đau mỏi vai gáy và lưng." },
+    { "id": "goi-dau", "name": "Gội đầu dưỡng sinh", "desc": "Gội thảo dược kết hợp massage đầu, cổ, vai." },
+    { "id": "da-mat", "name": "Chăm sóc da mặt", "desc": "Làm sạch sâu, cấp ẩm và thư giãn da mặt." },
+    { "id": "khac", "name": "Mi, chân và combo", "desc": "Nối mi, massage chân và gói thư giãn trọn vẹn." }
+  ],
+  "services": [
+    { "id": "massage-tinh-dau", "cat": "massage", "name": "Massage body tinh dầu", "desc": "Tinh dầu oải hương, lực vừa, thư giãn toàn thân.", "duration": 60, "price": 280, "old": 350, "image": "assets/photos/spa/massage-body.jpg", "hot": true },
+    { "id": "massage-da-nong", "cat": "massage", "name": "Massage đá nóng", "desc": "Đá bazan nóng giúp giãn cơ sâu, ngủ ngon hơn.", "duration": 90, "price": 380, "old": 0, "image": "assets/photos/spa/da-nong.jpg", "hot": true },
+    { "id": "massage-lung", "cat": "massage", "name": "Massage cổ vai gáy", "desc": "Tập trung vùng cổ, vai, lưng trên cho dân văn phòng.", "duration": 45, "price": 200, "old": 0, "image": "assets/photos/spa/massage-lung.jpg", "hot": false },
+    { "id": "goi-co-ban", "cat": "goi-dau", "name": "Gội đầu cơ bản", "desc": "Gội thảo dược, massage đầu, sấy tạo kiểu.", "duration": 30, "price": 120, "old": 0, "image": "assets/photos/spa/goi-dau.jpg", "hot": false },
+    { "id": "goi-duong-sinh", "cat": "goi-dau", "name": "Gội dưỡng sinh thảo mộc", "desc": "Gội bồ kết, xông hơi, massage mặt, cổ, vai, tay.", "duration": 60, "price": 199, "old": 250, "image": "assets/photos/spa/massage-mat-2.jpg", "hot": true },
+    { "id": "da-co-ban", "cat": "da-mat", "name": "Chăm sóc da cơ bản", "desc": "Tẩy trang, rửa mặt, tẩy da chết, đắp mặt nạ.", "duration": 60, "price": 250, "old": 0, "image": "assets/photos/spa/cham-soc-da.jpg", "hot": false },
+    { "id": "lay-mun", "cat": "da-mat", "name": "Lấy nhân mụn chuẩn y khoa", "desc": "Làm sạch, lấy nhân mụn, điện di dịu da.", "duration": 75, "price": 300, "old": 0, "image": "assets/photos/spa/mat-na.jpg", "hot": false },
+    { "id": "cap-am", "cat": "da-mat", "name": "Cấp ẩm chuyên sâu", "desc": "Massage mặt, mặt nạ collagen, da căng mướt.", "duration": 75, "price": 350, "old": 420, "image": "assets/photos/spa/duong-da.jpg", "hot": false },
+    { "id": "noi-mi", "cat": "khac", "name": "Nối mi classic", "desc": "Mi tự nhiên, giữ được 3 đến 4 tuần.", "duration": 60, "price": 200, "old": 0, "image": "assets/photos/spa/noi-mi.jpg", "hot": false },
+    { "id": "massage-chan", "cat": "khac", "name": "Ngâm và massage chân", "desc": "Ngâm chân thảo dược, massage bấm huyệt bàn chân.", "duration": 45, "price": 150, "old": 0, "image": "assets/photos/spa/ngam-chan.jpg", "hot": false },
+    { "id": "combo-thu-gian", "cat": "khac", "name": "Combo thư giãn 120 phút", "desc": "Massage body đá nóng, gội dưỡng sinh và ngâm chân.", "duration": 120, "price": 499, "old": 650, "image": "assets/photos/spa/thu-gian.jpg", "hot": true }
+  ]
+}

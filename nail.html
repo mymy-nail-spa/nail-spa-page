@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Menu Nail: mẫu móng và bảng giá | MyMy Nail & Spa</title>
+  <meta name="description" content="Mẫu nail theo nhóm: sơn gel, French, mắt mèo, tráng gương, vẽ tay, đính đá, móng chân. Chọn dáng, độ dài và xem giá tham khảo.">
+  <meta name="theme-color" content="#93643a">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Great+Vibes&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/mymy.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+  <a class="skip" href="#mau">Bỏ qua, tới mẫu nail</a>
+  <div data-chrome="top"></div>
+
+  <main>
+    <section class="banner">
+      <img src="assets/photos/site/hero-hands.jpg" alt="">
+      <div class="banner__in">
+        <span class="script">Bộ sưu tập mẫu</span>
+        <h1>Menu Nail</h1>
+        <p>Chạm vào mẫu để chọn kiểu làm, dáng móng, độ dài và xem giá tham khảo. Đến tiệm, mở phiếu chọn cho nhân viên xem.</p>
+        <p class="crumbs"><a href="./">Trang chủ</a> / Menu Nail</p>
+      </div>
+    </section>
+
+    <div class="chips-bar"><div class="wrap"><div class="chips" role="tablist" aria-label="Nhóm mẫu nail" data-tabs></div></div></div>
+
+    <section class="section" id="mau" style="padding-top:8px" aria-live="polite">
+      <div class="wrap">
+        <div class="group-head"><h2 data-group-title>Tất cả mẫu</h2><p data-group-desc></p></div>
+        <div class="designs" data-designs></div>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="bang-gia" aria-label="Bảng giá nail">
+      <div class="wrap">
+        <div data-price-title></div>
+        <div class="pricebox reveal"><div class="pricebox__in"><div class="pricecols" data-prices></div></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div data-chrome="foot"></div>
+
+  <dialog class="sheet" id="detail" aria-labelledby="d-title">
+    <form method="dialog" class="sheet__in" data-form>
+      <div class="sheet__media">
+        <img data-d-img alt="" width="900" height="1200">
+        <button class="round round--prev" type="button" data-step="-1" aria-label="Mẫu trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="round round--next" type="button" data-step="1" aria-label="Mẫu sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="round round--close" type="button" data-close aria-label="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="sheet__body">
+        <p class="sheet__group" data-d-group></p>
+        <h3 class="sheet__title" id="d-title" data-d-title></h3>
+        <p class="sheet__price" data-d-price></p>
+        <div class="opts" data-d-opts></div>
+        <label class="field"><span class="field__label">Ghi chú cho thợ</span>
+          <textarea name="note" rows="2" maxlength="160" placeholder="Ví dụ: đổi sang màu đỏ, chỉ đính đá 2 ngón"></textarea></label>
+      </div>
+      <div class="sheet__foot">
+        <p class="sheet__total"><span>Giá tham khảo</span><strong data-d-total>0k</strong></p>
+        <button class="btn" type="submit" data-d-submit>Thêm vào phiếu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="assets/js/nail.js"></script>
+</body>
+</html>
