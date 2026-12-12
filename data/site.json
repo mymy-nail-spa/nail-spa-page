@@ -8,7 +8,7 @@
   "links": {
     "zalo": "https://zalo.me/0393971176",
     "facebook": "https://www.facebook.com/mymy0403",
-    "maps": "https://www.google.com/maps/dir/?api=1&destination=16.432088,107.783506"
+    "maps": "https://www.google.com/maps/search/?api=1&query=16.432088,107.783506"
   },
   "hours": [
     { "label": "Thứ Hai đến thứ Sáu", "days": [1, 2, 3, 4, 5], "open": "09:00", "close": "21:00" },
