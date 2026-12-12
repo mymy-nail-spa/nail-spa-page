@@ -2,6 +2,17 @@
   "version": 2,
   "items": [
     {
+      "id": "trai-cay-20261212135852kvu0",
+      "group": "trai-cay",
+      "src": "gallery/trai-cay/20261212135852kvu0.jpg",
+      "w": 1200,
+      "h": 1600,
+      "name": "Test up ảnh bằng ipad",
+      "price": 200,
+      "added": "2026-12-12T13:58:52.366Z",
+      "hot": false
+    },
+    {
       "id": "son-gel-hong-sua",
       "group": "son-gel",
       "src": "gallery/son-gel/hong-sua.jpg",

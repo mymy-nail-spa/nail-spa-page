@@ -1,12 +1,53 @@
 {
   "groups": [
-    { "id": "son-gel", "name": "Sơn gel trơn", "desc": "Một màu bóng hoặc nhám, bền 3 đến 4 tuần.", "from": 150 },
-    { "id": "french", "name": "Sơn French", "desc": "Đầu móng viền trắng, màu, nhũ hoặc ánh bạc.", "from": 200 },
-    { "id": "ombre", "name": "Ombre, mắt mèo", "desc": "Màu loang chuyển dần và gel mắt mèo ánh sáng.", "from": 220 },
-    { "id": "trang-guong", "name": "Tráng gương", "desc": "Chrome bạc, vàng champagne, ngọc trai.", "from": 250 },
-    { "id": "ve-tay", "name": "Vẽ tay", "desc": "Hoạ tiết vẽ tay, vân đá, da báo, đồi mồi.", "from": 280 },
-    { "id": "dinh-da", "name": "Đính đá, charm", "desc": "Đá, ngọc trai, hoa nổi và charm.", "from": 320 },
-    { "id": "mong-chan", "name": "Móng chân", "desc": "Sơn gel, French và vẽ cho móng chân.", "from": 150 }
+    {
+      "id": "son-gel",
+      "name": "Sơn gel trơn",
+      "desc": "Một màu bóng hoặc nhám, bền 3 đến 4 tuần.",
+      "from": 150
+    },
+    {
+      "id": "french",
+      "name": "Sơn French",
+      "desc": "Đầu móng viền trắng, màu, nhũ hoặc ánh bạc.",
+      "from": 200
+    },
+    {
+      "id": "ombre",
+      "name": "Ombre, mắt mèo",
+      "desc": "Màu loang chuyển dần và gel mắt mèo ánh sáng.",
+      "from": 220
+    },
+    {
+      "id": "trang-guong",
+      "name": "Tráng gương",
+      "desc": "Chrome bạc, vàng champagne, ngọc trai.",
+      "from": 250
+    },
+    {
+      "id": "ve-tay",
+      "name": "Vẽ tay",
+      "desc": "Hoạ tiết vẽ tay, vân đá, da báo, đồi mồi.",
+      "from": 280
+    },
+    {
+      "id": "dinh-da",
+      "name": "Đính đá, charm",
+      "desc": "Đá, ngọc trai, hoa nổi và charm.",
+      "from": 320
+    },
+    {
+      "id": "mong-chan",
+      "name": "Móng chân",
+      "desc": "Sơn gel, French và vẽ cho móng chân.",
+      "from": 150
+    },
+    {
+      "id": "trai-cay",
+      "name": "Trái cây",
+      "desc": "Trái cây, hoa quả",
+      "from": 200
+    }
   ],
   "options": [
     {
@@ -14,10 +55,26 @@
       "label": "Kiểu làm",
       "type": "single",
       "choices": [
-        { "id": "gel", "label": "Sơn gel móng thật", "add": 0 },
-        { "id": "up", "label": "Úp móng giả", "add": 80 },
-        { "id": "dap", "label": "Đắp gel", "add": 150 },
-        { "id": "bot", "label": "Đắp bột", "add": 180 }
+        {
+          "id": "gel",
+          "label": "Sơn gel móng thật",
+          "add": 0
+        },
+        {
+          "id": "up",
+          "label": "Úp móng giả",
+          "add": 80
+        },
+        {
+          "id": "dap",
+          "label": "Đắp gel",
+          "add": 150
+        },
+        {
+          "id": "bot",
+          "label": "Đắp bột",
+          "add": 180
+        }
       ]
     },
     {
@@ -25,13 +82,41 @@
       "label": "Dáng móng",
       "type": "single",
       "choices": [
-        { "id": "mau", "label": "Như mẫu", "add": 0 },
-        { "id": "vuong", "label": "Vuông", "add": 0 },
-        { "id": "vuong-bo", "label": "Vuông bo", "add": 0 },
-        { "id": "oval", "label": "Oval", "add": 0 },
-        { "id": "hanh-nhan", "label": "Hạnh nhân", "add": 0 },
-        { "id": "ballerina", "label": "Ballerina", "add": 0 },
-        { "id": "nhon", "label": "Nhọn", "add": 0 }
+        {
+          "id": "mau",
+          "label": "Như mẫu",
+          "add": 0
+        },
+        {
+          "id": "vuong",
+          "label": "Vuông",
+          "add": 0
+        },
+        {
+          "id": "vuong-bo",
+          "label": "Vuông bo",
+          "add": 0
+        },
+        {
+          "id": "oval",
+          "label": "Oval",
+          "add": 0
+        },
+        {
+          "id": "hanh-nhan",
+          "label": "Hạnh nhân",
+          "add": 0
+        },
+        {
+          "id": "ballerina",
+          "label": "Ballerina",
+          "add": 0
+        },
+        {
+          "id": "nhon",
+          "label": "Nhọn",
+          "add": 0
+        }
       ]
     },
     {
@@ -39,9 +124,21 @@
       "label": "Độ dài",
       "type": "single",
       "choices": [
-        { "id": "ngan", "label": "Ngắn", "add": 0 },
-        { "id": "vua", "label": "Vừa", "add": 20 },
-        { "id": "dai", "label": "Dài", "add": 50 }
+        {
+          "id": "ngan",
+          "label": "Ngắn",
+          "add": 0
+        },
+        {
+          "id": "vua",
+          "label": "Vừa",
+          "add": 20
+        },
+        {
+          "id": "dai",
+          "label": "Dài",
+          "add": 50
+        }
       ]
     },
     {
@@ -49,11 +146,31 @@
       "label": "Làm thêm",
       "type": "multi",
       "choices": [
-        { "id": "thao", "label": "Tháo gel cũ", "add": 30 },
-        { "id": "cat-da", "label": "Cắt da", "add": 30 },
-        { "id": "da-them", "label": "Thêm đá", "add": 50 },
-        { "id": "charm", "label": "Thêm charm", "add": 40 },
-        { "id": "u-tay", "label": "Ủ dưỡng tay", "add": 50 }
+        {
+          "id": "thao",
+          "label": "Tháo gel cũ",
+          "add": 30
+        },
+        {
+          "id": "cat-da",
+          "label": "Cắt da",
+          "add": 30
+        },
+        {
+          "id": "da-them",
+          "label": "Thêm đá",
+          "add": 50
+        },
+        {
+          "id": "charm",
+          "label": "Thêm charm",
+          "add": 40
+        },
+        {
+          "id": "u-tay",
+          "label": "Ủ dưỡng tay",
+          "add": 50
+        }
       ]
     }
   ],
@@ -61,29 +178,68 @@
     {
       "name": "Chăm sóc móng",
       "items": [
-        { "name": "Cắt da, sửa dáng", "price": 50 },
-        { "name": "Sơn thường", "price": 60 },
-        { "name": "Tháo gel", "price": 30 },
-        { "name": "Ủ dưỡng paraffin", "price": 80 }
+        {
+          "name": "Cắt da, sửa dáng",
+          "price": 50
+        },
+        {
+          "name": "Sơn thường",
+          "price": 60
+        },
+        {
+          "name": "Tháo gel",
+          "price": 30
+        },
+        {
+          "name": "Ủ dưỡng paraffin",
+          "price": 80
+        }
       ]
     },
     {
       "name": "Sơn và đắp",
       "items": [
-        { "name": "Sơn gel trơn", "price": 150 },
-        { "name": "Sơn French", "price": 200 },
-        { "name": "Úp móng giả", "price": 230 },
-        { "name": "Đắp gel", "price": 300 },
-        { "name": "Đắp bột", "price": 330 }
+        {
+          "name": "Sơn gel trơn",
+          "price": 150
+        },
+        {
+          "name": "Sơn French",
+          "price": 200
+        },
+        {
+          "name": "Úp móng giả",
+          "price": 230
+        },
+        {
+          "name": "Đắp gel",
+          "price": 300
+        },
+        {
+          "name": "Đắp bột",
+          "price": 330
+        }
       ]
     },
     {
       "name": "Trang trí",
       "items": [
-        { "name": "Vẽ tay, mỗi ngón", "price": 20 },
-        { "name": "Đính đá, mỗi ngón", "price": 15 },
-        { "name": "Tráng gương", "price": 100 },
-        { "name": "Mắt mèo", "price": 80 }
+        {
+          "name": "Vẽ tay, mỗi ngón",
+          "price": 20
+        },
+        {
+          "name": "Đính đá, mỗi ngón",
+          "price": 15
+        },
+        {
+          "name": "Tráng gương",
+          "price": 100
+        },
+        {
+          "name": "Mắt mèo",
+          "price": 80
+        }
       ]
     }
   ]
