@@ -1,7 +1,10 @@
 {
   "user": "admin",
-  "salt": "eWLRN8XoHpPB+zPpDAFubA==",
+  "salt": "XmAy/SAAnCuoq0Z4TR5lJQ==",
   "iter": 150000,
-  "check": "YOkiw8aU971+xnv0H+L+1jrthUrepgYaiTY3qOr3KNc=",
-  "vault": null
+  "check": "SlOgFW2/lhgbrshzSVP4teSJ06t4I7dToY8770tqmqI=",
+  "vault": {
+    "iv": "subuhQJuKaiZD1Au",
+    "data": "+CW3H6fUJ1umYyEp2cn6XxB1IRVjjfWZOZ6cXkGuT8RFh0NgB+hzVFlk+WtRHHOJwGeWFs+n5Uv1ndLRPgzZBw38l6JuY9OSGxU/yZwqBRSQ5Js073fpHA4oLYl8WShJpkWMmSzqDfl2fXolgEXjkIt7Gt+bv2U+0CEvhR6qDLO8ZrlHdzIVvUCt07cnZrA3TmJ4oNDpt0DLYosifhmvy9ipvITT1zezutO41M36K5uFCAka16YQQg=="
+  }
 }
