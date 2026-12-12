@@ -11,8 +11,27 @@
     "maps": "https://www.google.com/maps/search/?api=1&query=16.432088,107.783506"
   },
   "hours": [
-    { "label": "Thứ Hai đến thứ Sáu", "days": [1, 2, 3, 4, 5], "open": "09:00", "close": "21:00" },
-    { "label": "Thứ Bảy, Chủ Nhật", "days": [6, 0], "open": "08:30", "close": "21:30" }
+    {
+      "label": "Thứ Hai đến thứ Sáu",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "open": "08:00",
+      "close": "17:00"
+    },
+    {
+      "label": "Thứ Bảy, Chủ Nhật",
+      "days": [
+        6,
+        0
+      ],
+      "open": "08:30",
+      "close": "21:30"
+    }
   ],
   "hero": [
     {
@@ -40,10 +59,26 @@
     "image": "assets/photos/site/son-mau.jpg"
   },
   "reasons": [
-    { "title": "Dụng cụ vô trùng", "text": "Dụng cụ được hấp sấy sau mỗi khách, dũa và buffer dùng riêng.", "image": "assets/photos/site/dung-cu.jpg" },
-    { "title": "Sơn chính hãng", "text": "Sơn gel nhập khẩu, bền màu 3 đến 4 tuần, không hại móng.", "image": "assets/photos/site/son-mau.jpg" },
-    { "title": "Bảo hành 3 ngày", "text": "Bong, tróc trong 3 ngày được sửa miễn phí.", "image": "assets/photos/site/hero-hands.jpg" },
-    { "title": "Tinh dầu thiên nhiên", "text": "Phòng spa dùng tinh dầu sả, oải hương và dầu dừa nguyên chất.", "image": "assets/photos/site/tinh-dau.jpg" }
+    {
+      "title": "Dụng cụ vô trùng",
+      "text": "Dụng cụ được hấp sấy sau mỗi khách, dũa và buffer dùng riêng.",
+      "image": "assets/photos/site/dung-cu.jpg"
+    },
+    {
+      "title": "Sơn chính hãng",
+      "text": "Sơn gel nhập khẩu, bền màu 3 đến 4 tuần, không hại móng.",
+      "image": "assets/photos/site/son-mau.jpg"
+    },
+    {
+      "title": "Bảo hành 3 ngày",
+      "text": "Bong, tróc trong 3 ngày được sửa miễn phí.",
+      "image": "assets/photos/site/hero-hands.jpg"
+    },
+    {
+      "title": "Tinh dầu thiên nhiên",
+      "text": "Phòng spa dùng tinh dầu sả, oải hương và dầu dừa nguyên chất.",
+      "image": "assets/photos/site/tinh-dau.jpg"
+    }
   ],
   "space": [
     "assets/photos/site/hero-nail.jpg",
@@ -53,5 +88,9 @@
     "assets/photos/site/chai-tinh-dau.jpg",
     "assets/photos/spa/thu-gian.jpg"
   ],
-  "github": { "owner": "", "repo": "", "branch": "main" }
+  "github": {
+    "owner": "",
+    "repo": "",
+    "branch": "main"
+  }
 }
