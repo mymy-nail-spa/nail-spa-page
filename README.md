@@ -9,7 +9,7 @@ Web tĩnh (HTML, CSS, JS thuần, không cần build) chạy trên GitHub Pages.
 | `spa.html` | Khách | Menu Spa: dịch vụ theo nhóm, thời gian, giá, % giảm; bấm "Chọn dịch vụ này" |
 | `admin/` | Chủ tiệm | Thêm, sửa, xoá mọi nội dung và ảnh, rồi bấm **Lưu lên web** |
 
-**Phiếu chọn** dùng chung cho nail và spa. Phiếu lưu trên điện thoại khách, có mã phiếu, tổng giá tham khảo, và giữ màn hình sáng khi khách đưa cho nhân viên xem. Trên điện thoại, thanh dưới cùng có 3 nút: Phiếu, Zalo, Gọi ngay.
+**Phiếu chọn** dùng chung cho nail và spa. Phiếu lưu trên điện thoại khách, có mã phiếu, tổng giá tham khảo, và giữ màn hình sáng khi khách đưa cho My xem. Trên điện thoại, thanh dưới cùng có 3 nút: Phiếu, Zalo, Gọi ngay.
 
 ## Trang quản trị (`/admin/`)
 

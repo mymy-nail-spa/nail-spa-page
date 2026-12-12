@@ -19,7 +19,7 @@
       "image": "assets/photos/site/hero-nail.jpg",
       "script": "Chào mừng đến với",
       "title": "MyMy Nail & Spa",
-      "text": "Làm móng, chăm sóc da và thư giãn trong một không gian ấm áp. Chọn mẫu ngay trên điện thoại, đến tiệm đưa thợ xem."
+      "text": "Làm móng, chăm sóc da và thư giãn trong một không gian ấm áp. Chọn mẫu ngay trên điện thoại, đến tiệm đưa My xem."
     },
     {
       "image": "assets/photos/site/hero-spa.jpg",
@@ -36,7 +36,7 @@
   ],
   "about": {
     "title": "Về MyMy",
-    "text": "MyMy là tiệm nail và spa nhỏ xinh do chính tay chủ tiệm chăm chút. Mỗi bộ móng được làm kỹ từ khâu cắt da, dũa dáng đến lớp sơn cuối cùng. Phòng spa yên tĩnh, dùng tinh dầu thiên nhiên và khăn sạch cho từng khách.",
+    "text": "MyMy là tiệm nail và spa nhỏ xinh do chính tay My chăm chút. Mỗi bộ móng được làm kỹ từ khâu cắt da, dũa dáng đến lớp sơn cuối cùng. Phòng spa yên tĩnh, dùng tinh dầu thiên nhiên và khăn sạch cho từng khách.",
     "image": "assets/photos/site/son-mau.jpg"
   },
   "reasons": [

@@ -193,7 +193,7 @@ export function initTicket(data, { onEdit } = {}) {
     const t = ticket.state;
     const body = $('[data-t-body]', d);
     if (!t.items.length) {
-      body.innerHTML = `<div class="ticket__empty"><span class="script">Phiếu đang trống</span><p>Chạm vào một mẫu nail hoặc dịch vụ spa để thêm vào phiếu, rồi đưa màn hình này cho nhân viên.</p>
+      body.innerHTML = `<div class="ticket__empty"><span class="script">Phiếu đang trống</span><p>Chạm vào một mẫu nail hoặc dịch vụ spa để thêm vào phiếu, rồi đưa màn hình này cho My.</p>
         <div class="ticket__acts"><a class="btn" href="nail.html">Xem menu Nail</a><a class="btn btn--line" href="spa.html">Xem menu Spa</a></div></div>`;
       return;
     }
@@ -221,10 +221,10 @@ export function initTicket(data, { onEdit } = {}) {
         <p class="titem__price">Khoảng <b>${fmtK(p)}</b></p>
         <div class="titem__acts">${onEdit ? `<button type="button" data-t-edit="${e.key}">Sửa lựa chọn</button>` : ''}<button type="button" data-t-remove="${e.key}">Bỏ mẫu này</button></div></div></li>`;
     }).join('');
-    body.innerHTML = `<div class="ticket__title"><div><h2 id="ticket-title">Phiếu chọn của bạn</h2><p>${t.items.length} mục, ${new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}. Đưa màn hình này cho nhân viên.</p></div>
+    body.innerHTML = `<div class="ticket__title"><div><h2 id="ticket-title">Phiếu chọn của bạn</h2><p>${t.items.length} mục, ${new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}. Đưa màn hình này cho My.</p></div>
       <span class="ticket__code" aria-label="Mã phiếu">${esc(t.code)}</span></div>
       <ol class="titems">${rows}</ol>
-      <div class="ticket__sum"><p>Tổng tham khảo</p><strong>${fmtK(total)}</strong><small>Giá chốt tại tiệm sau khi nhân viên tư vấn.</small></div>
+      <div class="ticket__sum"><p>Tổng tham khảo</p><strong>${fmtK(total)}</strong><small>Giá chốt tại tiệm sau khi My tư vấn.</small></div>
       <div class="ticket__acts"><a class="btn" href="nail.html">Chọn thêm nail</a><a class="btn btn--line" href="spa.html">Chọn thêm spa</a><button class="btn btn--line" type="button" data-t-clear>Xoá phiếu</button></div>`;
   }
 

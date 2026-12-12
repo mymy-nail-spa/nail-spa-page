@@ -56,7 +56,7 @@ function quick({ site }) {
 }
 
 function entries({ nail, spa, items }) {
-  $('[data-menus-title]').innerHTML = secTitle('Menu dịch vụ', 'Chọn điều bạn yêu thích', 'Hai menu riêng cho nail và spa. Chạm vào mẫu hoặc dịch vụ để thêm vào phiếu, đến tiệm đưa nhân viên xem.');
+  $('[data-menus-title]').innerHTML = secTitle('Menu dịch vụ', 'Chọn điều bạn yêu thích', 'Hai menu riêng cho nail và spa. Chạm vào mẫu hoặc dịch vụ để thêm vào phiếu, đến tiệm đưa My xem.');
   $('[data-entries]').innerHTML = `
     <a class="entry reveal" href="nail.html">${img('assets/photos/site/hero-hands.jpg')}<div class="entry__body"><span class="script">Bộ sưu tập</span><h3>Menu Nail</h3>
       <ul>${nail.groups.slice(0, 6).map((g) => `<li>${esc(g.name)}</li>`).join('')}</ul><span class="btn btn--cream">Xem ${items.length} mẫu nail</span></div></a>
@@ -95,7 +95,7 @@ function spaHot({ spa }) {
 function about({ site, items, spa }) {
   const a = site.about || {};
   $('[data-about]').innerHTML = `<div class="about__pic reveal"><div class="img">${img(a.image, 'Không gian MyMy')}</div></div>
-    <div class="about__text reveal">${secTitle(a.title || 'Về chúng tôi', 'Câu chuyện của')}
+    <div class="about__text reveal">${secTitle(a.title || 'Về MyMy', 'Câu chuyện của')}
       <p>${esc(a.text || '')}</p>
       <div class="about__facts"><div><strong>${items.length}+</strong><span>mẫu nail</span></div><div><strong>${spa.services.length}</strong><span>dịch vụ spa</span></div><div><strong>7</strong><span>ngày mỗi tuần</span></div></div>
       <p><a class="btn" href="#lien-he">Ghé tiệm</a></p></div>`;
