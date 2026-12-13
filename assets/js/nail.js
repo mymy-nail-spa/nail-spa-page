@@ -1,4 +1,5 @@
 import { loadData, imageUrl, fmtK, esc } from './data.js';
+import { groupsOf, inGroup } from './groups.js';
 import { $, $$, svg, secTitle, renderChrome, initTicket, bindReveal, ticket, toast, nailPrice, reduce, failPage, centerChip } from './ui.js';
 
 const S = { data: null, group: 'all', list: [], index: 0, editing: null };
@@ -15,7 +16,7 @@ loadData().then((data) => {
   if (S.group !== 'all') setTimeout(() => { scrollTo(0, $('.banner').offsetHeight + $('.topbar').offsetHeight); centerChip($(`[data-g="${S.group}"]`)); }, 60);
 }).catch(failPage);
 
-function itemsOf(g) { return g === 'all' ? S.data.items : S.data.items.filter((i) => i.group === g); }
+function itemsOf(g) { return g === 'all' ? S.data.items : S.data.items.filter((i) => inGroup(i, g)); }
 
 function tabs() {
   const all = [{ id: 'all', name: 'Tất cả' }, ...S.data.nail.groups];
@@ -75,7 +76,7 @@ function fill(opts, note = '') {
   const img = $('[data-d-img]');
   img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
   img.src = imageUrl(it); img.alt = it.name;
-  $('[data-d-group]').textContent = g?.name || '';
+  $('[data-d-group]').textContent = groupsOf(it).map((id) => groupOf(id)?.name).filter(Boolean).join(', ');
   $('[data-d-title]').textContent = it.name;
   $('[data-d-price]').innerHTML = `Giá mẫu từ <b>${fmtK(it.price ?? g?.from)}</b>`;
   const o = opts || defaults();

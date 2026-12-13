@@ -15,7 +15,7 @@ Web tĩnh (HTML, CSS, JS thuần, không cần build) chạy trên GitHub Pages.
 
 | Mục | Làm được gì |
 | --- | --- |
-| Mẫu nail | Đăng ảnh iPhone vào nhóm (chọn nhiều ảnh một lần, tự xoay và nén); sửa tên, giá, nhóm, nhãn Hot; xoá ảnh |
+| Mẫu nail | Đăng ảnh iPhone (mỗi lần một ảnh, chọn được nhiều nhóm, tự xoay và nén); sửa tên, giá, nhóm, nhãn Hot; xoá ảnh |
 | Nhóm nail | Thêm, xoá, đổi tên, đổi thứ tự nhóm; giá "từ" của nhóm |
 | Tuỳ chọn nail | Kiểu làm, dáng móng, độ dài, làm thêm, kèm giá cộng thêm; thêm tuỳ chọn mới |
 | Bảng giá nail | Các nhóm giá và dòng giá |

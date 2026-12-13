@@ -1,4 +1,5 @@
 import { loadData, imageUrl, fmtK, esc } from './data.js';
+import { inGroup } from './groups.js';
 import { $, $$, svg, secTitle, renderChrome, initTicket, bindReveal, openState, todayHours, reduce, failPage } from './ui.js';
 
 const img = (src, alt = '', eager = false) => `<img src="${esc(imageUrl(src))}" alt="${esc(alt)}"${eager ? '' : ' loading="lazy"'} decoding="async">`;
@@ -67,7 +68,7 @@ function entries({ nail, spa, items }) {
 function frames({ nail, items }) {
   $('[data-nail-title]').innerHTML = secTitle('Mẫu nail theo nhóm', 'Đẹp tinh tế', 'Mỗi nhóm có nhiều mẫu để bạn chọn, giá tham khảo đã gồm công sơn.');
   $('[data-frames]').innerHTML = nail.groups.map((g) => {
-    const pics = items.filter((i) => i.group === g.id).slice(0, 3);
+    const pics = items.filter((i) => inGroup(i, g.id)).slice(0, 3);
     if (!pics.length) return '';
     while (pics.length < 3) pics.push(pics[0]);
     return `<a class="frame reveal" href="nail.html#${g.id}"><div class="frame__pics">${pics.map((p) => `<div class="img">${img(p, p.name)}</div>`).join('')}</div>

@@ -87,20 +87,24 @@
 .upz input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .upz b { font-family: var(--serif); font-size: 24px; color: var(--caramel); }
 .upz span { font-size: 13px; color: var(--muted); }
-.queue { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.qi { display: grid; gap: 6px; }
-.qi .imgf__pic { --ar: 3 / 4; }
-.qi input { min-height: 38px; padding: 6px 10px; font-size: 13px; }
-.qi__meta { font-size: 12px; color: var(--muted); }
-.qi.is-error .qi__meta { color: var(--sale); }
+.upz__in { display: grid; gap: 8px; place-items: center; }
+.upz__in img { max-width: 100%; max-height: 300px; border-radius: 12px; }
+.up { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 20px; align-items: start; }
+.up__side { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 700px) { .up { grid-template-columns: 1fr; } }
 .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
 .mi { display: grid; gap: 6px; padding: 8px; border-radius: 16px; background: var(--cream); border: 1px solid var(--sand); }
 .mi .imgf__pic { --ar: 3 / 4; }
 .mi input, .mi select { min-height: 38px; padding: 6px 10px; font-size: 13px; width: 100%; border: 1px solid var(--sand-2); border-radius: 10px; background: #fff; }
+.mi .check input { width: 18px; min-height: 0; height: 18px; padding: 0; }
 .mi__row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .mi.is-del { opacity: .45; }
 .mi.is-del .imgf__pic::after { content: "Sẽ xoá"; position: absolute; inset: auto 6px 6px; text-align: center; padding: 4px; border-radius: 999px; background: var(--brown); color: #fff; font-size: 12px; }
+.mi__groups summary { padding: 8px 2px; font-size: 13px; font-weight: 600; color: var(--caramel); cursor: pointer; }
+.mi__groups .filters { padding: 4px 0 8px; }
+.mi__groups .chip { min-height: 40px; padding: 4px 12px; font-size: 12px; }
 .filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.filters--wrap { flex-wrap: wrap; }
 
 .adm__saving { position: fixed; inset: 0; z-index: 80; background: rgba(40, 22, 12, .5); display: grid; place-items: center; }
 .adm__saving .card { display: grid; justify-items: center; gap: 14px; min-width: 260px; text-align: center; }

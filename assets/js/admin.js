@@ -1,6 +1,7 @@
 import { GitHubStore, processImage } from './github.js';
 import { verify, openVault, makeAccount } from './auth.js';
 import { FILES, imageUrl, esc } from './data.js';
+import { groupsOf, inGroup } from './groups.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -14,7 +15,8 @@ const DAYS = [[1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], 
 
 const A = {
   store: null, demo: false, data: null, orig: {}, staged: new Map(), removed: new Set(),
-  tab: 'designs', filter: 'all', queue: [], user: '', cfg: null, remember: true, upGroup: localStorage.getItem('mymy-admin-group') || '',
+  tab: 'designs', filter: 'all', user: '', cfg: null, remember: true,
+  up: { status: '', groups: [], name: '', price: '' }, // ảnh đang chuẩn bị đăng
 };
 
 const TABS = [
@@ -274,7 +276,7 @@ const PANES = {
 
   groups() {
     const g = A.data.nail.groups;
-    const count = (id) => A.data.gallery.items.filter((x) => x.group === id).length;
+    const count = (id) => A.data.gallery.items.filter((x) => inGroup(x, id)).length;
     return `<div class="pane">${head('Nhóm nail', 'Các nhóm hiển thị thành tab trên Menu Nail. Kéo lên xuống để đổi thứ tự.')}
       <div class="box"><div class="rows">${g.map((x, i) => `<div class="row">${tools('nail.groups', i, g.length, `${x.name} (${count(x.id)} mẫu)`)}
         <div class="grid3">${txt(`nail.groups.${i}.name`, 'Tên nhóm')}${txt(`nail.groups.${i}.from`, 'Giá từ (nghìn)', { num: true })}<div class="field"><span class="field__label">Mã nhóm</span><input value="${esc(x.id)}" disabled></div></div>
@@ -316,43 +318,63 @@ const PANES = {
   designs() {
     const groups = A.data.nail.groups;
     const items = A.data.gallery.items;
-    const gname = (id) => groups.find((g) => g.id === id)?.name ?? id;
-    const list = items.map((it, i) => [it, i]).filter(([it]) => A.filter === 'all' || it.group === A.filter);
-    const ready = A.queue.filter((q) => q.status === 'ready').length;
-    const working = A.queue.some((q) => q.status === 'work');
-    return `<div class="pane">${head('Mẫu nail', 'Đăng ảnh chụp từ iPhone vào đúng nhóm. Ảnh tự xoay đúng chiều và nén nhẹ trước khi tải lên.')}
+    const list = items.map((it, i) => [it, i]).filter(([it]) => A.filter === 'all' || inGroup(it, A.filter));
+    A.up.groups = A.up.groups.filter((id) => groups.some((g) => g.id === id));
+    return `<div class="pane">${head('Mẫu nail', 'Đăng ảnh chụp từ iPhone, mỗi lần một ảnh, vào một hoặc nhiều nhóm. Ảnh tự xoay đúng chiều và nén nhẹ trước khi tải lên.')}
       <div class="box"><h2>Đăng ảnh mới</h2>
-        <div class="field"><span class="field__label">1. Chọn nhóm</span><div class="filters" style="flex-wrap:wrap">${groups.map((g) => `<button type="button" class="chip${A.upGroup === g.id ? ' is-on' : ''}" data-upgroup="${g.id}">${esc(g.name)}</button>`).join('')}</div></div>
-        <div class="field"><span class="field__label">2. Chọn ảnh</span><label class="upz" data-drop><input type="file" accept="image/*" multiple data-files><b>Chạm để chọn ảnh</b><span>Chọn được nhiều ảnh một lần</span></label></div>
-        ${A.queue.length ? `<div class="queue">${A.queue.map((q) => `<div class="qi${q.status === 'error' ? ' is-error' : ''}" data-q="${q.id}">
-          <div class="imgf__pic">${q.url ? `<img src="${q.url}" alt="">` : ''}</div>
-          <input data-qf="name" value="${esc(q.name)}" placeholder="Tên mẫu" aria-label="Tên mẫu">
-          <input data-qf="price" value="${esc(q.price)}" inputmode="numeric" placeholder="Giá từ (nghìn)" aria-label="Giá từ">
-          <span class="qi__meta">${q.status === 'work' ? 'Đang xử lý...' : q.status === 'error' ? 'Không đọc được ảnh này' : `${q.w}×${q.h}, ${Math.round(q.blob.size / 1024)} KB`} · <button type="button" class="link" style="background:none;border:0;padding:0;font-size:12px" data-qdel="${q.id}">Bỏ</button></span></div>`).join('')}</div>
-          <button class="btn btn--block" type="button" data-publish${!ready || working || !A.upGroup ? ' disabled' : ''}>${!A.upGroup ? 'Chọn nhóm ở bước 1' : working ? 'Đang xử lý ảnh...' : `3. Đăng ${ready} ảnh vào nhóm ${esc(gname(A.upGroup))}`}</button>` : ''}
+        <div class="up">
+          <div class="field"><span class="field__label">1. Chọn ảnh</span><label class="upz" data-drop><input type="file" accept="image/*" data-file aria-label="Chọn ảnh"><span class="upz__in" data-up-pic></span></label></div>
+          <div class="up__side">
+            <div class="field"><span class="field__label" id="up-g">2. Chọn nhóm (chọn được nhiều nhóm)</span><div class="filters filters--wrap" role="group" aria-labelledby="up-g">${groupChips(A.up.groups, 'data-upgroup')}</div></div>
+            <div class="grid2"><label class="field"><span class="field__label">3. Tên mẫu</span><input data-up="name" value="${esc(A.up.name)}"></label>
+              <label class="field"><span class="field__label">Giá từ (nghìn)</span><input data-up="price" value="${esc(A.up.price)}" inputmode="numeric"></label></div>
+            <button class="btn btn--block" type="button" data-publish></button>
+          </div></div>
       </div>
       <div class="box"><div class="box__head"><h2>Ảnh đã đăng (${items.length})</h2></div>
-        <div class="filters">${[['all', 'Tất cả'], ...groups.map((g) => [g.id, g.name])].map(([id, n]) => `<button type="button" class="chip${A.filter === id ? ' is-on' : ''}" data-filter="${id}">${esc(n)} <span class="chip__n">${id === 'all' ? items.length : items.filter((x) => x.group === id).length}</span></button>`).join('')}</div>
+        <div class="filters" data-filters>${filterChips()}</div>
         <div class="mgrid">${list.map(([it, i]) => `<div class="mi">
           <div class="imgf__pic${A.staged.has(it.src) ? ' is-new' : ''}"><img src="${esc(src(it.src) || imageUrl(it))}" alt="" loading="lazy"></div>
           <input data-b="gallery.items.${i}.name" value="${esc(it.name)}" aria-label="Tên mẫu">
           <div class="mi__row"><input data-b="gallery.items.${i}.price" data-num type="number" inputmode="numeric" value="${it.price ?? ''}" aria-label="Giá từ (nghìn)">
             <button class="ibtn ibtn--del" type="button" data-delitem="${i}" aria-label="Xoá ảnh">${ic('del')}</button></div>
-          <select data-b="gallery.items.${i}.group" data-rerender aria-label="Nhóm">${groups.map((g) => `<option value="${g.id}"${g.id === it.group ? ' selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+          <details class="mi__groups"><summary>Nhóm: <span data-gnames>${esc(groupNames(it))}</span></summary><div class="filters filters--wrap">${groupChips(groupsOf(it), `data-item="${i}" data-itemgroup`)}</div></details>
           ${chk(`gallery.items.${i}.hot`, 'Gắn nhãn Hot')}</div>`).join('') || '<p class="note">Nhóm này chưa có ảnh.</p>'}</div></div></div>`;
   },
 };
+
+// ---------- Nhóm của mẫu nail ----------
+const groupById = (id) => A.data.nail.groups.find((g) => g.id === id);
+const groupNames = (it) => groupsOf(it).map((id) => groupById(id)?.name ?? id).join(', ');
+const groupChips = (on, attr) => A.data.nail.groups.map((g) => `<button type="button" class="chip${on.includes(g.id) ? ' is-on' : ''}" aria-pressed="${on.includes(g.id)}" ${attr}="${esc(g.id)}">${esc(g.name)}</button>`).join('');
+const toggled = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+function setChip(b, on) { b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }
+function filterChips() {
+  const items = A.data.gallery.items;
+  return [['all', 'Tất cả', items.length], ...A.data.nail.groups.map((g) => [g.id, g.name, items.filter((x) => inGroup(x, g.id)).length])]
+    .map(([id, n, c]) => `<button type="button" class="chip${A.filter === id ? ' is-on' : ''}" data-filter="${esc(id)}">${esc(n)} <span class="chip__n">${c}</span></button>`).join('');
+}
+function toggleItemGroup(b) {
+  const it = A.data.gallery.items[Number(b.dataset.item)];
+  const next = toggled(groupsOf(it), b.dataset.itemgroup);
+  if (!next.length) return toast('Mỗi mẫu cần ít nhất một nhóm. Chọn nhóm khác trước rồi bỏ nhóm này.');
+  it.group = next[0]; it.groups = next;
+  setChip(b, next.includes(b.dataset.itemgroup));
+  $('[data-gnames]', b.closest('details')).textContent = groupNames(it);
+  $('[data-filters]').innerHTML = filterChips();
+  syncSave();
+}
 
 // ---------- Sự kiện trong khung ----------
 function bindPane(m) {
   m.oninput = (e) => {
     const t = e.target;
     if (t.dataset.b != null && t.tagName !== 'SELECT') set(t.dataset.b, t.dataset.num != null ? Number(t.value || 0) : t.value);
-    if (t.dataset.qf) { const q = A.queue.find((x) => x.id === t.closest('[data-q]').dataset.q); if (q) q[t.dataset.qf] = t.value; }
+    if (t.dataset.up) A.up[t.dataset.up] = t.value;
   };
   m.onchange = async (e) => {
     const t = e.target;
-    if (t.tagName === 'SELECT' && t.dataset.b) { set(t.dataset.b, t.value); if (t.dataset.rerender != null) renderPane(); }
+    if (t.tagName === 'SELECT' && t.dataset.b) set(t.dataset.b, t.value);
     if (t.dataset.bc) set(t.dataset.bc, t.checked);
     if (t.dataset.days) set(t.dataset.days, $$(`[data-days="${t.dataset.days}"]:checked`, m).map((x) => Number(x.value)));
     if (t.dataset.imgfor && t.files[0]) {
@@ -363,7 +385,7 @@ function bindPane(m) {
         set(t.dataset.imgfor, path); renderPane(); toast('Đã chọn ảnh. Bấm "Lưu lên web" để đăng.');
       } catch { toast('Máy này không đọc được ảnh đó. Thử ảnh JPG hoặc chụp lại.'); }
     }
-    if (t.dataset.files != null) addFiles(t.files);
+    if (t.dataset.file != null) { pickFile(t.files); t.value = ''; }
   };
   m.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -371,8 +393,8 @@ function bindPane(m) {
     if (b.dataset.logoutInline != null) return $('[data-logout]').click();
     if (b.dataset.act) return listAct(b.dataset.act, b.dataset.path, Number(b.dataset.i), b.dataset.tpl);
     if (b.dataset.filter) { A.filter = b.dataset.filter; return renderPane(); }
-    if (b.dataset.upgroup) { A.upGroup = b.dataset.upgroup; localStorage.setItem('mymy-admin-group', A.upGroup); return renderPane(); }
-    if (b.dataset.qdel) { A.queue = A.queue.filter((q) => q.id !== b.dataset.qdel); return renderPane(); }
+    if (b.dataset.upgroup) { A.up.groups = toggled(A.up.groups, b.dataset.upgroup); setChip(b, A.up.groups.includes(b.dataset.upgroup)); return syncUp(); }
+    if (b.dataset.itemgroup) return toggleItemGroup(b);
     if (b.dataset.delitem != null) {
       const i = Number(b.dataset.delitem), it = A.data.gallery.items[i];
       if (!confirm(`Xoá ảnh "${it.name}" khỏi web?`)) return;
@@ -386,7 +408,8 @@ function bindPane(m) {
   if (drop) {
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('is-over'); };
     drop.ondragleave = () => drop.classList.remove('is-over');
-    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('is-over'); addFiles(e.dataTransfer.files); };
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('is-over'); pickFile(e.dataTransfer.files); };
+    syncUp();
   }
 }
 
@@ -396,7 +419,7 @@ function listAct(act, path, i, tpl) {
   if (act === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
   if (act === 'down' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
   if (act === 'del') {
-    if (path === 'nail.groups') { const n = A.data.gallery.items.filter((x) => x.group === arr[i].id).length; if (n) return alert(`Nhóm "${arr[i].name}" còn ${n} ảnh. Chuyển hoặc xoá các ảnh đó trước (mục Mẫu nail).`); }
+    if (path === 'nail.groups') { const n = A.data.gallery.items.filter((x) => inGroup(x, arr[i].id)).length; if (n) return alert(`Nhóm "${arr[i].name}" còn ${n} ảnh. Chuyển hoặc xoá các ảnh đó trước (mục Mẫu nail).`); }
     if (path === 'spa.categories') { const n = A.data.spa.services.filter((x) => x.cat === arr[i].id).length; if (n) return alert(`Nhóm "${arr[i].name}" còn ${n} dịch vụ. Chuyển hoặc xoá các dịch vụ đó trước.`); }
     if (!confirm('Xoá mục này?')) return;
     arr.splice(i, 1);
@@ -406,32 +429,43 @@ function listAct(act, path, i, tpl) {
 
 // ---------- Đăng ảnh nail ----------
 const stamp = () => new Date().toISOString().replace(/\D/g, '').slice(0, 14) + Math.random().toString(36).slice(2, 5);
-function addFiles(files) {
-  for (const file of files) {
-    if (!file.type.startsWith('image/') && !/\.(heic|heif)$/i.test(file.name)) continue;
-    const q = { id: Math.random().toString(36).slice(2, 9), status: 'work', name: '', price: '' };
-    A.queue.push(q);
-    processImage(file, 1600).then(({ blob, w, h }) => Object.assign(q, { blob, w, h, status: 'ready', url: URL.createObjectURL(blob) }))
-      .catch(() => { q.status = 'error'; }).finally(() => { if (A.tab === 'designs') renderPane(); });
-  }
-  renderPane();
+/** Cập nhật ảnh xem trước và nút đăng, không vẽ lại cả khung để khỏi mất chữ đang gõ. */
+function syncUp() {
+  const pic = $('[data-up-pic]'), btn = $('[data-publish]');
+  if (!pic) return;
+  const u = A.up, n = u.groups.length, first = groupById(u.groups[0]);
+  pic.innerHTML = u.status === 'ready' ? `<img src="${u.url}" alt="Ảnh sắp đăng"><span>${u.w}×${u.h}, ${Math.round(u.blob.size / 1024)} KB. Chạm để đổi ảnh khác</span>`
+    : u.status === 'work' ? '<b>Đang xử lý ảnh...</b>'
+    : u.status === 'error' ? '<b>Không đọc được ảnh này</b><span>Chạm để chọn ảnh khác, hoặc thử ảnh JPG</span>'
+    : '<b>Chạm để chọn ảnh</b><span>Mỗi lần đăng một ảnh</span>';
+  $('[data-up="name"]').placeholder = first ? `Để trống: ${first.name}` : 'Ví dụ: Hồng sữa đính đá';
+  $('[data-up="price"]').placeholder = first ? `Để trống: ${first.from}` : 'Ví dụ: 200';
+  btn.disabled = u.status !== 'ready' || !n;
+  btn.textContent = u.status === 'work' ? 'Đang xử lý ảnh...' : u.status !== 'ready' ? 'Chọn ảnh ở bước 1' : !n ? 'Chọn nhóm ở bước 2' : n === 1 ? `Đăng ảnh vào nhóm ${first.name}` : `Đăng ảnh vào ${n} nhóm`;
+}
+
+async function pickFile(files) {
+  const file = [...files].find((f) => f.type.startsWith('image/') || /\.(heic|heif)$/i.test(f.name));
+  if (!file) return;
+  const u = A.up, job = (u.job = {});
+  u.status = 'work'; syncUp();
+  try {
+    const { blob, w, h } = await processImage(file, 1600);
+    if (u.job !== job) return; // đã chọn ảnh khác trong lúc chờ
+    Object.assign(u, { status: 'ready', blob, w, h, url: URL.createObjectURL(blob) });
+  } catch { if (u.job !== job) return; u.status = 'error'; }
+  syncUp();
 }
 
 async function publish() {
-  const g = A.data.nail.groups.find((x) => x.id === A.upGroup);
-  const ready = A.queue.filter((q) => q.status === 'ready');
-  if (!g || !ready.length) return;
-  const now = Date.now();
-  const add = ready.map((q, i) => {
-    const id = `${g.id}-${stamp()}${i}`;
-    const path = `gallery/${g.id}/${id.slice(g.id.length + 1)}.jpg`;
-    A.staged.set(path, { blob: q.blob, url: q.url });
-    const price = parseInt(String(q.price).replace(/\D/g, ''), 10);
-    return { id, group: g.id, src: path, w: q.w, h: q.h, name: q.name.trim() || g.name, price: Number.isFinite(price) ? price : g.from, added: new Date(now + i).toISOString(), hot: false };
-  });
-  A.data.gallery.items.unshift(...add);
-  A.queue = A.queue.filter((q) => !ready.includes(q));
-  A.filter = g.id;
+  const u = A.up, g = groupById(u.groups[0]);
+  if (!g || u.status !== 'ready') return;
+  const name = stamp(), path = `gallery/${g.id}/${name}.jpg`;
+  const price = parseInt(String(u.price).replace(/\D/g, ''), 10);
+  A.staged.set(path, { blob: u.blob, url: u.url });
+  A.data.gallery.items.unshift({ id: `${g.id}-${name}`, group: g.id, groups: [...u.groups], src: path, w: u.w, h: u.h, name: u.name.trim() || g.name, price: Number.isFinite(price) ? price : g.from, added: new Date().toISOString(), hot: false });
+  A.up = { status: '', groups: [], name: '', price: '' };
+  A.filter = 'all';
   syncSave(); renderPane();
   await save();
 }
