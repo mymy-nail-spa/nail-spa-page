@@ -1,11 +1,14 @@
 // Phần dùng chung cho các trang: header, footer, nút nổi, phiếu chọn, thông báo, hiệu ứng.
 import { imageUrl, fmtK, esc } from './data.js';
+import { processImage } from './image.js';
+import { callTickets, vnDay } from './tickets.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 export const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const ICON = {
+  photo: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-4 3 2 4-4 4 4"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -134,31 +137,75 @@ let toastT;
 export function toast(msg) {
   const el = $('[data-toast]');
   if (!el) return;
+  ($('dialog[open]') || document.body).append(el); // hộp thoại đang mở che mọi thứ bên ngoài nó
   el.textContent = msg; el.classList.add('is-on');
   clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('is-on'), 2400);
 }
 
 // ---------- Phiếu chọn (dùng chung nail + spa) ----------
 const STORE = 'mymy-ticket-v1';
+const MAX_OWN = 3; // số ảnh mẫu riêng tối đa, khớp với google/Code.gs
 export const ticket = {
   data: null, // dữ liệu web
-  state: { code: '', items: [] },
-  load() { try { const t = JSON.parse(localStorage.getItem(STORE)); if (t?.items) this.state = t; } catch {} return this; },
-  save() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); } catch {} this.sync(); },
+  state: { code: '', items: [] }, // sau khi xác nhận có thêm: id, confirmed { day, sig }
+  load() { try { const t = JSON.parse(localStorage.getItem(STORE)); if (t?.items) this.state = t; } catch {} this.newDay(); return this; },
+  persist() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); return true; } catch { return false; } },
+  save() { const ok = this.persist(); this.sync(); return ok; },
   add(entry) {
     if (!this.state.code) this.state.code = newCode();
-    this.state.items.push({ key: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...entry });
-    this.save();
+    const key = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    this.state.items.push({ key, ...entry });
+    return this.save() ? key : (this.remove(key), null);
   },
   has(kind, id) { return this.state.items.some((t) => t.kind === kind && (t.itemId === id || t.serviceId === id)); },
-  remove(key) { this.state.items = this.state.items.filter((t) => t.key !== key); if (!this.state.items.length) this.state.code = ''; this.save(); },
+  // phiếu đã xác nhận giữ nguyên số dù khách bỏ hết để chọn lại, để không thành hai phiếu
+  remove(key) { this.state.items = this.state.items.filter((t) => t.key !== key); if (!this.state.items.length && !this.state.id) this.state.code = ''; this.save(); },
+  clear() { this.state = { code: '', items: [] }; this.save(); },
+  own() { return this.state.items.filter((t) => t.kind === 'own'); },
+  /** Nội dung phiếu, không kèm dữ liệu ảnh, để biết khách có sửa sau khi xác nhận không. */
+  sig() { return JSON.stringify(this.state.items.map(({ data, ...t }) => t)); },
+  status() { const c = this.state.confirmed; return !c ? 'new' : c.sig === this.sig() ? 'ok' : 'changed'; },
+  /** Sang ngày khác thì là lượt khách mới: giữ các mục đã chọn nhưng lấy số phiếu mới. */
+  newDay() {
+    const c = this.state.confirmed;
+    if (!c || c.day === vnDay()) return;
+    this.state = { code: this.state.items.length ? newCode() : '', items: this.state.items };
+    this.persist();
+  },
   sync() {
     const n = this.state.items.length;
     $$('[data-count]').forEach((el) => { el.textContent = n; el.hidden = !n; });
     document.dispatchEvent(new CustomEvent('ticket:change'));
   },
 };
-function newCode() { const L = 'ABCDEFGHKMNPRSTUVXY'; return L[Math.floor(Math.random() * L.length)] + (Math.floor(Math.random() * 90) + 10); }
+// mã bí mật của phiếu, chỉ máy khách này biết, nên người khác không sửa được phiếu
+const newId = () => [...crypto.getRandomValues(new Uint8Array(18))].map((b) => b.toString(16).padStart(2, '0')).join('');
+function newCode() { const L = 'ABCDEFGHKMNPRSTUVXY'; return L[Math.floor(Math.random() * L.length)] + (Math.floor(Math.random() * 900) + 100); }
+
+// ---------- Ảnh mẫu khách mang theo ----------
+async function addOwn(file) {
+  if (!file) return;
+  if (ticket.own().length >= MAX_OWN) return toast(`Mỗi phiếu tối đa ${MAX_OWN} ảnh của bạn`);
+  toast('Đang xử lý ảnh...');
+  try {
+    let img = await processImage(file, 1200, 0.8);
+    if (img.blob.size > 450e3) img = await processImage(file, 1000, 0.6);
+    const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(img.blob); });
+    const photo = Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+    toast(ticket.add({ kind: 'own', photo, data, note: '' }) ? 'Đã thêm ảnh của bạn vào phiếu' : 'Máy không còn chỗ lưu ảnh. Bỏ bớt ảnh khác rồi thử lại.');
+  } catch { toast('Không đọc được ảnh này. Thử ảnh khác hoặc chụp màn hình ảnh đó.'); }
+}
+const ownButton = (label, cls = '') => `<label class="btn ${cls} pick">${svg('photo')}<span>${label}</span><input type="file" accept="image/*" data-own-file></label>`;
+
+function renderOwn() {
+  const box = $('[data-own]');
+  if (!box) return;
+  const own = ticket.own();
+  box.innerHTML = `<div class="own"><div class="own__text"><span class="script">Mẫu của riêng bạn</span><h2>Bạn đã có mẫu ưng ý?</h2>
+      <p>Thêm ảnh từ điện thoại vào phiếu, có thể chọn cùng mẫu trong menu. Giá My báo tại tiệm.</p></div>
+    <div class="own__side">${own.length ? `<ul class="own__pics">${own.map((t, i) => `<li><img src="${t.data}" alt="Ảnh mẫu ${i + 1} của bạn"><button type="button" data-own-del="${t.key}" aria-label="Bỏ ảnh mẫu ${i + 1}">${svg('close')}</button></li>`).join('')}</ul>` : ''}
+      ${own.length < MAX_OWN ? ownButton(own.length ? 'Thêm ảnh nữa' : 'Thêm ảnh của bạn') : ''}${own.length ? '<button class="btn btn--line" type="button" data-open-ticket>Xem phiếu</button>' : ''}</div></div>`;
+}
 
 export function nailOptions(nail) { return nail.options || []; }
 export function nailPrice(nail, item, groupFrom, opts) {
@@ -176,7 +223,8 @@ export function initTicket(data, { onEdit } = {}) {
   ticket.load();
   const byId = new Map(data.items.map((i) => [i.id, i]));
   const svcById = new Map((data.spa.services || []).map((s) => [s.id, s]));
-  ticket.state.items = ticket.state.items.filter((t) => (t.kind === 'spa' ? svcById.has(t.serviceId) : byId.has(t.itemId)));
+  ticket.state.items = ticket.state.items.filter((t) => (t.kind === 'own' ? t.data : t.kind === 'spa' ? svcById.has(t.serviceId) : byId.has(t.itemId)));
+  const url = data.site.tickets?.url; // chưa nối sổ phiếu thì không hiện nút xác nhận
 
   const d = document.createElement('dialog');
   d.className = 'ticket'; d.setAttribute('aria-labelledby', 'ticket-title');
@@ -186,58 +234,115 @@ export function initTicket(data, { onEdit } = {}) {
     <div class="wrap ticket__body" data-t-body></div></div>`;
   document.body.append(d);
 
-  const groupName = (id) => data.nail.groups.find((g) => g.id === id)?.name ?? '';
-  const groupFrom = (id) => data.nail.groups.find((g) => g.id === id)?.from ?? 0;
+  const group = (id) => data.nail.groups.find((g) => g.id === id);
+
+  /** Nội dung một mục, dùng cho cả màn hình phiếu và bản gửi về tiệm. */
+  function describe(e) {
+    if (e.kind === 'own') return { kind: 'own', name: `Ảnh mẫu ${ticket.own().indexOf(e) + 1} của bạn`, group: '', lines: [], note: e.note, photo: e.photo };
+    if (e.kind === 'spa') {
+      const s = svcById.get(e.serviceId);
+      return { kind: 'spa', name: s.name, group: data.spa.categories.find((c) => c.id === s.cat)?.name ?? 'Spa', price: s.price, lines: [['Thời gian', `${s.duration} phút`]], note: e.note, img: imageUrl(s.image) };
+    }
+    const it = byId.get(e.itemId);
+    const lines = nailOptions(data.nail).filter((o) => o.type !== 'multi').map((o) => [o.label, labelOf(data.nail, o.id, e.opts[o.id])]).filter(([, v]) => v);
+    const extras = (e.opts.extras || []).map((x) => labelOf(data.nail, 'extras', x)).join(', ');
+    if (extras) lines.push(['Làm thêm', extras]);
+    return { kind: 'nail', name: it.name, group: group(it.group)?.name ?? '', price: nailPrice(data.nail, it, group(it.group)?.from ?? 0, e.opts), lines, note: e.note, img: imageUrl(it) };
+  }
+
+  function row(e) {
+    const x = describe(e);
+    if (x.kind === 'own') return `<li class="titem"><div class="img"><img src="${e.data}" alt="${esc(x.name)}"></div><div class="titem__body">
+      <p class="titem__kind">Mẫu của bạn</p><h3 class="titem__name">${esc(x.name)}</h3>
+      <label class="field"><span class="field__label">Ghi chú cho My</span><textarea rows="2" maxlength="160" data-own-note="${e.key}" placeholder="Ví dụ: làm giống ảnh, đổi sang màu hồng">${esc(e.note)}</textarea></label>
+      <p class="titem__price">Giá: <b>báo tại tiệm</b></p>
+      <div class="titem__acts"><button type="button" data-t-remove="${e.key}">Bỏ ảnh này</button></div></div></li>`;
+    const spa = x.kind === 'spa';
+    return `<li class="titem${spa ? ' titem--spa' : ''}"><div class="img">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}</div><div class="titem__body">
+      <p class="titem__kind">${spa ? 'Spa' : 'Nail'} · ${esc(x.group)}</p><h3 class="titem__name">${esc(x.name)}</h3>
+      <dl>${x.lines.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${x.note ? `<p class="titem__note">${esc(x.note)}</p>` : ''}
+      <p class="titem__price">${spa ? 'Giá:' : 'Khoảng'} <b>${fmtK(x.price)}</b></p>
+      <div class="titem__acts">${!spa && onEdit ? `<button type="button" data-t-edit="${e.key}">Sửa lựa chọn</button>` : ''}<button type="button" data-t-remove="${e.key}">${spa ? 'Bỏ dịch vụ này' : 'Bỏ mẫu này'}</button></div></div></li>`;
+  }
 
   function render() {
     const t = ticket.state;
     const body = $('[data-t-body]', d);
+    const own = ticket.own().length;
     if (!t.items.length) {
-      body.innerHTML = `<div class="ticket__empty"><span class="script">Phiếu đang trống</span><p>Chạm vào một mẫu nail hoặc dịch vụ spa để thêm vào phiếu, rồi đưa màn hình này cho My.</p>
-        <div class="ticket__acts"><a class="btn" href="nail.html">Xem menu Nail</a><a class="btn btn--line" href="spa.html">Xem menu Spa</a></div></div>`;
+      body.innerHTML = `<div class="ticket__empty"><span class="script">Phiếu đang trống</span><p>Chạm vào một mẫu nail hoặc dịch vụ spa để thêm vào phiếu, hoặc thêm ảnh mẫu của bạn, rồi đưa màn hình này cho My.</p>
+        <div class="ticket__acts"><a class="btn" href="nail.html">Xem menu Nail</a><a class="btn btn--line" href="spa.html">Xem menu Spa</a>${ownButton('Thêm ảnh của bạn', 'btn--line')}</div></div>`;
       return;
     }
-    let total = 0;
-    const rows = t.items.map((e) => {
-      if (e.kind === 'spa') {
-        const s = svcById.get(e.serviceId); total += s.price;
-        const cat = data.spa.categories.find((c) => c.id === s.cat)?.name ?? 'Spa';
-        return `<li class="titem titem--spa"><div class="img">${s.image ? `<img src="${esc(imageUrl(s.image))}" alt="">` : ''}</div><div class="titem__body">
-          <p class="titem__kind">Spa · ${esc(cat)}</p><h3 class="titem__name">${esc(s.name)}</h3>
-          <dl><div><dt>Thời gian</dt><dd>${s.duration} phút</dd></div></dl>
-          ${e.note ? `<p class="titem__note">${esc(e.note)}</p>` : ''}
-          <p class="titem__price">Giá: <b>${fmtK(s.price)}</b></p>
-          <div class="titem__acts"><button type="button" data-t-remove="${e.key}">Bỏ dịch vụ này</button></div></div></li>`;
-      }
-      const it = byId.get(e.itemId);
-      const p = nailPrice(data.nail, it, groupFrom(it.group), e.opts); total += p;
-      const extras = (e.opts.extras || []).map((x) => labelOf(data.nail, 'extras', x)).join(', ');
-      const dl = nailOptions(data.nail).filter((o) => o.type !== 'multi').map((o) => [o.label, labelOf(data.nail, o.id, e.opts[o.id])]).filter(([, v]) => v);
-      if (extras) dl.push(['Làm thêm', extras]);
-      return `<li class="titem"><div class="img"><img src="${esc(imageUrl(it))}" alt=""></div><div class="titem__body">
-        <p class="titem__kind">Nail · ${esc(groupName(it.group))}</p><h3 class="titem__name">${esc(it.name)}</h3>
-        <dl>${dl.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-        ${e.note ? `<p class="titem__note">${esc(e.note)}</p>` : ''}
-        <p class="titem__price">Khoảng <b>${fmtK(p)}</b></p>
-        <div class="titem__acts">${onEdit ? `<button type="button" data-t-edit="${e.key}">Sửa lựa chọn</button>` : ''}<button type="button" data-t-remove="${e.key}">Bỏ mẫu này</button></div></div></li>`;
-    }).join('');
+    const total = t.items.reduce((n, e) => n + (describe(e).price || 0), 0);
     body.innerHTML = `<div class="ticket__title"><div><h2 id="ticket-title">Phiếu chọn của bạn</h2><p>${t.items.length} mục, ${new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' })}. Đưa màn hình này cho My.</p></div>
-      <span class="ticket__code" aria-label="Mã phiếu">${esc(t.code)}</span></div>
-      <ol class="titems">${rows}</ol>
-      <div class="ticket__sum"><p>Tổng tham khảo</p><strong>${fmtK(total)}</strong><small>Giá chốt tại tiệm sau khi My tư vấn.</small></div>
-      <div class="ticket__acts"><a class="btn" href="nail.html">Chọn thêm nail</a><a class="btn btn--line" href="spa.html">Chọn thêm spa</a><button class="btn btn--line" type="button" data-t-clear>Xoá phiếu</button></div>`;
+      <span class="ticket__code" aria-label="Số phiếu">${esc(t.code)}</span></div>
+      <ol class="titems">${t.items.map(row).join('')}</ol>
+      <div class="ticket__sum"><p>Tổng tham khảo</p><strong>${own === t.items.length ? 'Báo giá tại tiệm' : fmtK(total)}</strong><small>${own && own < t.items.length ? `Chưa gồm ${own} ảnh mẫu của bạn. ` : ''}Giá chốt tại tiệm sau khi My tư vấn.</small></div>
+      ${url ? `<div class="ticket__confirm"><button class="btn btn--block" type="button" data-t-confirm></button><p role="status" data-t-msg></p></div>` : ''}
+      <div class="ticket__acts"><a class="btn btn--line" href="nail.html">Chọn thêm nail</a><a class="btn btn--line" href="spa.html">Chọn thêm spa</a>${own < MAX_OWN ? ownButton('Thêm ảnh của bạn', 'btn--line') : ''}<button class="btn btn--line" type="button" data-t-clear>${t.confirmed ? 'Lập phiếu mới' : 'Xoá phiếu'}</button></div>`;
+    syncConfirm();
+  }
+
+  // ---------- Xác nhận phiếu ----------
+  let sending = false;
+  function syncConfirm(error = '') {
+    const b = $('[data-t-confirm]', d);
+    if (!b) return;
+    const st = ticket.status();
+    b.classList.toggle('is-ok', st === 'ok' && !sending);
+    b.disabled = sending || st === 'ok';
+    b.innerHTML = sending ? 'Đang gửi...' : st === 'ok' ? `${svg('check')} Đã xác nhận` : st === 'changed' ? 'Xác nhận thay đổi' : 'Xác nhận phiếu';
+    $('[data-t-clear]', d).textContent = st === 'new' ? 'Xoá phiếu' : 'Lập phiếu mới';
+    const m = $('[data-t-msg]', d);
+    m.classList.toggle('is-error', !!error);
+    m.textContent = error || (st === 'ok' ? '' : st === 'changed' ? 'Bạn vừa sửa phiếu. Bấm xác nhận để My nhận nội dung mới.' : 'Khi xác nhận, nội dung phiếu và ảnh của bạn được gửi cho tiệm.');
+  }
+  async function confirmTicket() {
+    if (sending || !ticket.state.items.length) return;
+    const before = ticket.state.code;
+    ticket.newDay();
+    const t = ticket.state;
+    if (t.code !== before) render();
+    if (!t.id) { t.id = newId(); ticket.persist(); }
+    const sig = ticket.sig();
+    sending = true; syncConfirm();
+    let error = '';
+    try {
+      await callTickets(url, { action: 'confirm', id: t.id, code: t.code, items: t.items.map(describe), photos: ticket.own().map((o) => ({ id: o.photo, data: o.data.split(',')[1] })) });
+      t.confirmed = { day: vnDay(), sig };
+      if (ticket.state === t) ticket.save();
+    } catch (e) { error = `Chưa gửi được phiếu. ${e.message}`; }
+    sending = false; syncConfirm(error);
   }
 
   let wake = null;
   const keepAwake = async (on) => { try { if (on && 'wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); else if (!on && wake) { await wake.release(); wake = null; } } catch {} };
-  const open = () => { render(); d.showModal(); keepAwake(true); };
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-open-ticket]')) open(); });
+  const open = () => { ticket.newDay(); render(); if (!d.open) d.showModal(); keepAwake(true); };
+  document.addEventListener('ticket:open', open);
+  document.addEventListener('ticket:change', renderOwn);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-ticket]')) open();
+    const del = e.target.closest('[data-own-del]'); if (del) ticket.remove(del.dataset.ownDel);
+  });
+  document.addEventListener('change', async (e) => {
+    if (e.target.dataset.ownFile == null) return;
+    const file = e.target.files[0]; e.target.value = '';
+    await addOwn(file);
+    if (d.open) render();
+  });
   d.addEventListener('close', () => keepAwake(false));
+  d.addEventListener('input', (e) => {
+    const it = ticket.state.items.find((x) => x.key === e.target.dataset.ownNote);
+    if (it) { it.note = e.target.value; ticket.persist(); syncConfirm(); }
+  });
   d.addEventListener('click', (e) => {
     if (e.target.closest('[data-t-close]')) d.close();
+    if (e.target.closest('[data-t-confirm]')) confirmTicket();
     const rm = e.target.closest('[data-t-remove]'); if (rm) { ticket.remove(rm.dataset.tRemove); render(); }
     const ed = e.target.closest('[data-t-edit]'); if (ed) { d.close(); onEdit(ticket.state.items.find((x) => x.key === ed.dataset.tEdit)); }
-    if (e.target.closest('[data-t-clear]') && confirm('Xoá hết các mục trong phiếu?')) { ticket.state = { code: '', items: [] }; ticket.save(); render(); }
+    if (e.target.closest('[data-t-clear]') && confirm(ticket.state.confirmed ? `Lập phiếu mới cho khách khác? Phiếu ${ticket.state.code} đã xác nhận vẫn được giữ ở tiệm.` : 'Xoá hết các mục trong phiếu?')) { ticket.clear(); render(); }
   });
   document.addEventListener('visibilitychange', () => { if (d.open && document.visibilityState === 'visible') keepAwake(true); });
   if (location.hash === '#phieu') setTimeout(open, 50);

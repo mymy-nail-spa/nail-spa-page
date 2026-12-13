@@ -121,3 +121,21 @@
   .adm__bar .logo__sub { letter-spacing: .2em; }
 }
 .adm__warn { max-width: 980px; margin-bottom: 16px; background: #fff3e6; border: 1px solid var(--gold); color: var(--ink); }
+
+/* phiếu khách */
+.tk__count { color: var(--muted); }
+.tk__count strong { font-family: var(--serif); font-size: 48px; line-height: 1; font-variant-numeric: lining-nums; color: var(--caramel); margin-right: 4px; }
+.tk__date { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--sand-2); background: #fff; color: var(--ink); font: 600 14px var(--sans); }
+.tk .box__head h2 { font: 700 20px var(--sans); }
+.tk .box__head p { margin-right: auto; font-size: 14px; }
+.tk__items { display: grid; gap: 14px; }
+.tk__items li { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: start; font-size: 14px; padding-top: 14px; border-top: 1px solid var(--sand); }
+.tk__items li > div { min-width: 0; overflow-wrap: anywhere; }
+.tk__items b { color: var(--sale); white-space: nowrap; }
+.tk__pic { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--sand); font-size: 12px; text-align: center; }
+.tk__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tk__kind { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tk__name { font-weight: 700; font-size: 16px; color: var(--brown); }
+.tk__items .note { margin-top: 6px; }
+.steps { display: grid; gap: 12px; padding-left: 22px; list-style: decimal; font-size: 14px; }
+.steps .link { color: var(--caramel); text-decoration: underline; }

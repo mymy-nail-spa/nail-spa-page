@@ -2,6 +2,7 @@ import { GitHubStore, processImage } from './github.js';
 import { verify, openVault, makeAccount } from './auth.js';
 import { FILES, imageUrl, esc } from './data.js';
 import { groupsOf, inGroup } from './groups.js';
+import { callTickets } from './tickets.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -16,11 +17,13 @@ const DAYS = [[1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], 
 const A = {
   store: null, demo: false, data: null, orig: {}, staged: new Map(), removed: new Set(),
   tab: 'designs', filter: 'all', user: '', cfg: null, remember: true,
+  tk: { status: '', date: '', data: null, error: '', photos: new Map() }, // phiếu khách
   up: { status: '', groups: [], name: '', price: '' }, // ảnh đang chuẩn bị đăng
 };
 
 const TABS = [
   ['designs', 'Mẫu nail', ['gallery']],
+  ['tickets', 'Phiếu khách', []],
   ['groups', 'Nhóm nail', ['nail']],
   ['options', 'Tuỳ chọn nail', ['nail']],
   ['prices', 'Bảng giá nail', ['nail']],
@@ -203,7 +206,7 @@ const TPL = {
 // ---------- Điều hướng ----------
 function renderNav() {
   $('[data-nav]').innerHTML = TABS.map(([id, label]) => `<button type="button" data-tab="${id}" aria-current="${id === A.tab}">${label}<span class="dot" hidden></span></button>`).join('');
-  $('[data-nav]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; A.tab = b.dataset.tab; renderNav(); renderPane(); syncSave(); scrollTo(0, 0); };
+  $('[data-nav]').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; A.tab = b.dataset.tab; A.tk.status = ''; renderNav(); renderPane(); syncSave(); scrollTo(0, 0); };
 }
 
 function renderPane() {
@@ -218,6 +221,7 @@ function renderPane() {
 const head = (t, p) => `<div class="pane__head"><div><h1>${t}</h1>${p ? `<p>${p}</p>` : ''}</div></div>`;
 
 const PANES = {
+  tickets: ticketsPane,
   account() {
     const c = A.cfg || guessRepo();
     const ok = !!A.store;
@@ -235,6 +239,22 @@ const PANES = {
             <span class="adm__muted" id="fr-h" style="font-size:13px">Từ 12 ký tự. Token được khoá bằng mật khẩu này và nằm công khai trên GitHub, kể cả trong lịch sử. Nếu để trống, mật khẩu hiện tại được dùng để khoá token.</span></label>
           <p class="adm__status" role="status" data-st="gh"></p>
           <button class="btn" type="submit">${ok ? 'Cập nhật kết nối' : 'Kết nối và lưu'}</button>
+        </form></div>
+      <div class="box"><h2>Sổ phiếu khách</h2>
+        <p class="note">${c.ticketKey && A.data.site.tickets?.url ? 'Đã nối. Phiếu khách xác nhận nằm trong Google Sheet "MyMy - Phiếu khách", ảnh nằm trong Google Drive của bạn.' : 'Chưa nối. Phiếu khách xác nhận sẽ lưu vào Google Sheet và Google Drive của bạn, chỉ bạn xem được. Làm một lần, nên làm trên máy tính.'}</p>
+        <ol class="steps">
+          <li>Đăng nhập Gmail của tiệm, mở <a class="link" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Google Apps Script</a>. Xoá hết chữ có sẵn trong khung soạn thảo.</li>
+          <li><button class="btn btn--sm btn--line" type="button" data-copycode>Sao chép mã</button> rồi dán vào khung đó, bấm nút lưu (hình đĩa mềm).</li>
+          <li>Chọn hàm <b>caiDat</b> ở thanh trên, bấm <b>Run</b> (Chạy) và cho phép quyền. Google báo ứng dụng chưa xác minh vì đây là mã của riêng bạn: bấm <b>Advanced</b> (Nâng cao) rồi <b>Go to...</b> (Đi tới).</li>
+          <li>Ở <b>Execution log</b> (Nhật ký thực thi) hiện <b>Mã quản lý</b>. Chép mã đó vào ô bên dưới, không gửi cho ai.</li>
+          <li>Bấm <b>Deploy → New deployment</b> (Triển khai → Bản triển khai mới), chọn loại <b>Web app</b>. Execute as: <b>Me</b> (Tôi). Who has access: <b>Anyone</b> (Bất kỳ ai). Bấm Deploy, chép đường dẫn <b>Web app URL</b> vào ô bên dưới.</li>
+        </ol>
+        <form class="adm__form" data-form="gg">
+          <label class="field"><span class="field__label">Đường dẫn web app</span><input name="url" type="url" value="${esc(A.data.site.tickets?.url || '')}" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="none" spellcheck="false" required></label>
+          <label class="field"><span class="field__label">Mã quản lý</span><input name="key" type="password" autocomplete="off" spellcheck="false"${c.ticketKey ? ' placeholder="Để trống nếu giữ mã cũ"' : ' required'}></label>
+          <label class="field"><span class="field__label">Mật khẩu quản trị hiện tại</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="adm__status" role="status" data-st="gg"></p>
+          <button class="btn" type="submit"${ok ? '' : ' disabled'}>${ok ? 'Nối sổ phiếu' : 'Kết nối GitHub trước'}</button>
         </form></div>
       <div class="box"><h2>Đổi tên đăng nhập, mật khẩu</h2>
         <form class="adm__form" data-form="pw">
@@ -343,6 +363,87 @@ const PANES = {
   },
 };
 
+// ---------- Phiếu khách (Google Sheet) ----------
+const dmy = (d) => d.split('-').reverse().join('/');
+const tkCall = (body) => callTickets(A.data.site.tickets.url, { key: A.cfg.ticketKey, ...body });
+const tkReady = () => !!(A.data.site.tickets?.url && A.cfg?.ticketKey);
+
+function ticketsPane() {
+  const intro = head('Phiếu khách', 'Phiếu khách đã bấm xác nhận. Khách sửa và xác nhận lại thì phiếu ở đây cập nhật theo, vẫn giữ số cũ.');
+  if (!tkReady()) return `<div class="pane">${intro}<div class="box"><p>${A.data.site.tickets?.url && A.store ? 'Máy này đăng nhập từ trước khi nối sổ phiếu. Đăng xuất rồi đăng nhập lại để xem.' : 'Chưa nối sổ phiếu. Làm một lần theo hướng dẫn trong mục Tài khoản, sau đó web sẽ hiện nút xác nhận cho khách.'}</p><button class="btn add" type="button" data-goaccount>Mở mục Tài khoản</button></div></div>`;
+  const { status: st, data: r, error } = A.tk;
+  if (!r) return `<div class="pane">${intro}<div class="box">${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p><button class="btn add" type="button" data-tkday="${esc(A.tk.date || 'today')}">Thử lại</button>` : '<p class="adm__status">Đang tải phiếu...</p>'}</div></div>`;
+  const isToday = r.date === r.today;
+  const sum = r.tickets.reduce((n, t) => n + t.total, 0);
+  const own = r.tickets.filter((t) => t.items.some((i) => i.kind === 'own')).length;
+  const week = [...Array(7)].map((_, i) => new Date(Date.parse(r.today) - i * 864e5).toISOString().slice(0, 10));
+  return `<div class="pane">${intro}
+    <div class="box"><div class="box__head"><p class="tk__count"><strong>${r.tickets.length}</strong> khách ${isToday ? 'hôm nay' : `ngày ${dmy(r.date)}`}</p>
+        <div class="adm__row"><input class="tk__date" type="date" data-tkdate value="${r.date}" max="${r.today}" aria-label="Chọn ngày"><button class="btn btn--sm btn--line" type="button" data-tkday="${r.date}"${st === 'loading' ? ' disabled' : ''}>${st === 'loading' ? 'Đang tải...' : 'Làm mới'}</button></div></div>
+      ${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p>` : ''}
+      <div class="filters">${week.map((d, i) => `<button type="button" class="chip${d === r.date ? ' is-on' : ''}" data-tkday="${d}">${i ? dmy(d).slice(0, 5) : 'Hôm nay'} <span class="chip__n">${r.counts[d] || 0}</span></button>`).join('')}</div>
+      ${r.tickets.length ? `<p class="adm__muted">Tổng giá menu tham khảo ${sum.toLocaleString('vi-VN')}k${own ? `, chưa gồm ảnh mẫu riêng trong ${own} phiếu` : ''}.</p>` : ''}</div>
+    ${r.tickets.map(ticketCard).join('') || `<div class="box"><p class="adm__muted">${isToday ? 'Hôm nay chưa có' : 'Ngày này không có'} phiếu nào.</p></div>`}</div>`;
+}
+
+// phiếu do khách gửi lên nên mọi chữ đều qua esc(), ảnh chỉ nhận ảnh trong web hoặc ảnh tải từ Drive
+function ticketCard(t) {
+  const menuImg = (p) => (/^(gallery|assets)\/[\w\-./]+$/.test(p || '') ? src(p) : /^https:\/\/lh3\.googleusercontent\.com\//.test(p || '') ? p : '');
+  return `<article class="box tk"><div class="box__head"><h2>Phiếu ${esc(t.code)}</h2><p class="adm__muted">Xác nhận ${esc(t.time)}${t.updated ? `, sửa lúc ${esc(t.updated)}` : ''}</p>
+      <button class="ibtn ibtn--del" type="button" data-tkdel="${esc(t.id)}" aria-label="Xoá phiếu ${esc(t.code)}">${ic('del')}</button></div>
+    <ul class="tk__items">${t.items.map((i) => {
+      const url = i.kind === 'own' ? A.tk.photos.get(i.photo) : menuImg(i.img);
+      const pic = url ? `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Xem ảnh lớn"><img src="${esc(url)}" alt="" loading="lazy"></a>` : '<span></span>';
+      return `<li><div class="tk__pic"${i.kind === 'own' ? ` data-ph="${esc(i.photo)}"` : ''}>${pic}</div><div>
+        <p class="tk__kind">${i.kind === 'own' ? 'Ảnh khách mang theo' : `${i.kind === 'spa' ? 'Spa' : 'Nail'} · ${esc(i.group)}`}</p><p class="tk__name">${esc(i.name)}</p>
+        ${i.lines.length ? `<p>${i.lines.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</p>` : ''}${i.note ? `<p class="note">${esc(i.note)}</p>` : ''}</div>
+        <b>${i.kind === 'own' ? 'Giá tại tiệm' : `${Number(i.price) || 0}k`}</b></li>`;
+    }).join('')}</ul></article>`;
+}
+
+async function loadTickets(date) {
+  if (!tkReady()) return;
+  const k = A.tk, job = (k.job = {});
+  if (k.data && date !== k.data.date) k.data = null;
+  Object.assign(k, { status: 'loading', error: '' });
+  if (A.tab === 'tickets') renderPane();
+  try {
+    const r = await tkCall({ action: 'list', date });
+    if (k.job !== job) return; // đã chọn ngày khác trong lúc chờ
+    // ngày hôm nay để trống: hôm sau mở lại trang vẫn ra đúng ngày mới
+    Object.assign(k, { status: 'ok', data: r, date: r.date === r.today ? '' : r.date });
+  } catch (e) { if (k.job !== job) return; Object.assign(k, { status: 'error', error: e.message }); }
+  if (A.tab === 'tickets') renderPane();
+  if (k.status === 'ok') loadTicketPhotos(job);
+}
+
+async function loadTicketPhotos(job) {
+  for (const t of A.tk.data.tickets) for (const i of t.items) {
+    if (i.kind !== 'own' || A.tk.photos.has(i.photo)) continue;
+    if (A.tk.job !== job) return;
+    const fill = (html) => $$(`[data-ph="${CSS.escape(i.photo)}"]`).forEach((el) => (el.innerHTML = html));
+    try {
+      const { data } = await tkCall({ action: 'photo', id: t.id, photo: i.photo });
+      const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
+      A.tk.photos.set(i.photo, url);
+      fill(`<a href="${url}" target="_blank" rel="noopener" aria-label="Xem ảnh lớn"><img src="${url}" alt="Ảnh khách mang theo"></a>`);
+    } catch { fill('Không tải được ảnh'); }
+  }
+}
+
+async function deleteTicket(id) {
+  const t = A.tk.data.tickets.find((x) => x.id === id);
+  if (!t || !confirm(`Xoá phiếu ${t.code} lúc ${t.time}? Phiếu không lấy lại được từ trang này.`)) return;
+  const ov = $('[data-saving]'); ov.hidden = false; $('[data-saving-text]').textContent = 'Đang xoá phiếu...';
+  try { await tkCall({ action: 'delete', id }); toast(`Đã xoá phiếu ${t.code}`); await loadTickets(A.tk.data.date); }
+  catch (e) { alert(`Chưa xoá được: ${e.message}`); } finally { ov.hidden = true; }
+}
+
+async function copyCode() {
+  try { if (!A.code) throw 0; await navigator.clipboard.writeText(A.code); toast('Đã sao chép mã. Dán vào Apps Script.'); }
+  catch { open('https://github.com/mymy-nail-spa/nail-spa-page/blob/main/google/Code.gs', '_blank', 'noopener'); }
+}
+
 // ---------- Nhóm của mẫu nail ----------
 const groupById = (id) => A.data.nail.groups.find((g) => g.id === id);
 const groupNames = (it) => groupsOf(it).map((id) => groupById(id)?.name ?? id).join(', ');
@@ -374,6 +475,7 @@ function bindPane(m) {
   };
   m.onchange = async (e) => {
     const t = e.target;
+    if (t.dataset.tkdate != null && t.value) return loadTickets(t.value);
     if (t.tagName === 'SELECT' && t.dataset.b) set(t.dataset.b, t.value);
     if (t.dataset.bc) set(t.dataset.bc, t.checked);
     if (t.dataset.days) set(t.dataset.days, $$(`[data-days="${t.dataset.days}"]:checked`, m).map((x) => Number(x.value)));
@@ -393,6 +495,9 @@ function bindPane(m) {
     if (b.dataset.logoutInline != null) return $('[data-logout]').click();
     if (b.dataset.act) return listAct(b.dataset.act, b.dataset.path, Number(b.dataset.i), b.dataset.tpl);
     if (b.dataset.filter) { A.filter = b.dataset.filter; return renderPane(); }
+    if (b.dataset.tkday) return loadTickets(b.dataset.tkday);
+    if (b.dataset.tkdel) return deleteTicket(b.dataset.tkdel);
+    if (b.dataset.copycode != null) return copyCode();
     if (b.dataset.upgroup) { A.up.groups = toggled(A.up.groups, b.dataset.upgroup); setChip(b, A.up.groups.includes(b.dataset.upgroup)); return syncUp(); }
     if (b.dataset.itemgroup) return toggleItemGroup(b);
     if (b.dataset.delitem != null) {
@@ -404,6 +509,8 @@ function bindPane(m) {
     }
     if (b.dataset.publish != null) publish();
   };
+  if (A.tab === 'tickets' && !A.tk.status) loadTickets(A.tk.date);
+  if (A.tab === 'account' && !A.code) fetch('../google/Code.gs', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((s) => (A.code = s)).catch(() => {});
   const drop = $('[data-drop]', m);
   if (drop) {
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('is-over'); };
@@ -519,8 +626,31 @@ async function onAccountSubmit(form) {
     const auth = await verify(acc, A.user, form.password.value);
     if (!auth) return status(st, 'Mật khẩu quản trị không đúng.', 'error');
 
+    // token và mã quản lý đã lưu, kể cả khi phiên đăng nhập này mở từ trước khi có chúng
+    const sealed = { ...A.cfg, ...(acc.vault ? await openVault(auth, acc.vault) : {}) };
+
+    if (form.dataset.form === 'gg') {
+      const url = form.url.value.trim(), ticketKey = form.key.value.trim() || sealed.ticketKey;
+      if (!A.store) return status(st, 'Kết nối GitHub trước rồi nối sổ phiếu.', 'error');
+      if (!/^https:\/\/script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$/.test(url)) return status(st, 'Đường dẫn cần bắt đầu bằng https://script.google.com/ và kết thúc bằng /exec.', 'error');
+      if (!ticketKey) return status(st, 'Nhập mã quản lý.', 'error');
+      if (dirtyKeys().length && !confirm('Các thay đổi chưa lưu sẽ bị bỏ khi kết nối. Tiếp tục?')) return status(st, '');
+      status(st, 'Đang thử kết nối với Google...');
+      await callTickets(url, { action: 'ping', key: ticketKey });
+      status(st, 'Đang lưu kết nối...');
+      const cfg = { ...sealed, ticketKey };
+      const site = { ...(await A.store.readJSON(FILES.site)), tickets: { url } };
+      const next = await makeAccount(acc.user, form.password.value, cfg);
+      await A.store.commit('Kết nối sổ phiếu khách', [{ path: FILES.site, text: JSON.stringify(site, null, 2) + '\n' }, { path: 'data/admin.json', text: JSON.stringify(next, null, 2) + '\n' }]);
+      writeSession({ user: acc.user, cfg });
+      await connect(cfg, true);
+      A.tab = 'tickets'; renderNav(); renderPane();
+      toast('Đã nối sổ phiếu. Nút xác nhận hiện trên web sau 1 đến 2 phút.');
+      return;
+    }
+
     if (form.dataset.form === 'gh') {
-      const cfg = { owner: form.owner.value.trim(), repo: form.repo.value.trim(), branch: form.branch.value.trim() || 'main', token: form.token.value.trim() || A.cfg?.token };
+      const cfg = { owner: form.owner.value.trim(), repo: form.repo.value.trim(), branch: form.branch.value.trim() || 'main', token: form.token.value.trim() || sealed.token, ticketKey: sealed.ticketKey };
       if (!cfg.token) return status(st, 'Nhập token GitHub.', 'error');
       const pass = form.fresh.value || form.password.value;
       if (form.fresh.value && form.fresh.value.length < 12) return status(st, 'Mật khẩu mới cần ít nhất 12 ký tự.', 'error');
@@ -546,10 +676,11 @@ async function onAccountSubmit(form) {
     if (form.next.value !== form.again.value) return status(st, 'Hai lần nhập mật khẩu mới không giống nhau.', 'error');
     if (!A.store) return status(st, 'Kết nối GitHub trước để lưu mật khẩu mới.', 'error');
     status(st, 'Đang lưu...');
-    const next = await makeAccount(user, form.next.value, A.cfg);
+    const next = await makeAccount(user, form.next.value, sealed);
     await A.store.commit('Đổi mật khẩu trang quản trị', [{ path: 'data/admin.json', text: JSON.stringify(next, null, 2) + '\n' }]);
     A.user = user;
-    writeSession({ user, cfg: A.cfg });
+    A.cfg = sealed;
+    writeSession({ user, cfg: sealed });
     form.password.value = form.next.value = form.again.value = '';
     status(st, 'Đã đổi. Mật khẩu mới có hiệu lực sau khoảng 1 đến 2 phút.', 'ok');
   } catch (e) {

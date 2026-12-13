@@ -13,10 +13,12 @@ loadData().then((data) => {
   if (data.nail.groups.some((g) => g.id === fromHash)) S.group = fromHash;
   tabs(); grid(); prices(); bindDetail(); bindReveal();
   document.addEventListener('ticket:change', grid);
-  if (S.group !== 'all') setTimeout(() => { scrollTo(0, $('.banner').offsetHeight + $('.topbar').offsetHeight); centerChip($(`[data-g="${S.group}"]`)); }, 60);
+  if (S.group !== 'all') setTimeout(() => { scrollTo(0, designsTop()); centerChip($(`[data-g="${S.group}"]`)); }, 60);
 }).catch(failPage);
 
 function itemsOf(g) { return g === 'all' ? S.data.items : S.data.items.filter((i) => inGroup(i, g)); }
+
+const designsTop = () => $('#mau').getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle($('.chips-bar')).top) - $('.chips-bar').offsetHeight;
 
 function tabs() {
   const all = [{ id: 'all', name: 'Tất cả' }, ...S.data.nail.groups];
@@ -30,7 +32,7 @@ function tabs() {
     centerChip(b);
     history.replaceState(null, '', S.group === 'all' ? location.pathname : `#${S.group}`);
     grid();
-    const top = $('#mau').getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle($('.chips-bar')).top) - $('.chips-bar').offsetHeight;
+    const top = designsTop();
     if (scrollY > top + 10 || scrollY < top - 400) scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
   });
 }
@@ -112,7 +114,7 @@ function bindDetail() {
     e.preventDefault();
     const it = S.list[S.index];
     const entry = { kind: 'nail', itemId: it.id, opts: read(), note: f.note.value.trim() };
-    if (S.editing) { Object.assign(ticket.state.items.find((t) => t.key === S.editing.key), entry); ticket.save(); d.close(); toast('Đã lưu thay đổi'); return; }
+    if (S.editing) { Object.assign(ticket.state.items.find((t) => t.key === S.editing.key), entry); ticket.save(); d.close(); toast('Đã lưu thay đổi'); document.dispatchEvent(new CustomEvent('ticket:open')); return; }
     ticket.add(entry); d.close(); toast(`Đã thêm "${it.name}" vào phiếu`);
   });
 }
