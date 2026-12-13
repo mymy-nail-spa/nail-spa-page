@@ -2,6 +2,21 @@
   "version": 2,
   "items": [
     {
+      "id": "french-202612131137525qk",
+      "group": "french",
+      "groups": [
+        "french",
+        "ombre"
+      ],
+      "src": "gallery/french/202612131137525qk.jpg",
+      "w": 1200,
+      "h": 1600,
+      "name": "test đăng ảnh 2 nhóm",
+      "price": 200,
+      "added": "2026-12-13T11:37:52.029Z",
+      "hot": false
+    },
+    {
       "id": "ombre-202612131124093670",
       "group": "ombre",
       "src": "gallery/ombre/202612131124093670.jpg",
