@@ -196,7 +196,7 @@
       "items": [
         {
           "name": "Cắt da, sửa dáng",
-          "price": 50
+          "price": 25
         },
         {
           "name": "Sơn thường",
@@ -204,7 +204,11 @@
         },
         {
           "name": "Tháo gel",
-          "price": 30
+          "price": 20
+        },
+        {
+          "name": "Tháo móng úp, gel",
+          "price": 40
         },
         {
           "name": "Ủ dưỡng paraffin",
@@ -217,23 +221,23 @@
       "items": [
         {
           "name": "Sơn gel trơn",
-          "price": 150
+          "price": 60
         },
         {
           "name": "Sơn French",
-          "price": 200
+          "price": 100
         },
         {
           "name": "Úp móng giả",
-          "price": 230
+          "price": 80
         },
         {
           "name": "Đắp gel",
-          "price": 300
+          "price": 120
         },
         {
-          "name": "Đắp bột",
-          "price": 330
+          "name": "Dual Form",
+          "price": 200
         }
       ]
     },
@@ -242,7 +246,7 @@
       "items": [
         {
           "name": "Vẽ tay, mỗi ngón",
-          "price": 20
+          "price": 5
         },
         {
           "name": "Đính đá, mỗi ngón",
@@ -250,7 +254,7 @@
         },
         {
           "name": "Tráng gương",
-          "price": 100
+          "price": 50
         },
         {
           "name": "Mắt mèo",
