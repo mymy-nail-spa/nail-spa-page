@@ -17,7 +17,7 @@ const DAYS = [[1, 'T2'], [2, 'T3'], [3, 'T4'], [4, 'T5'], [5, 'T6'], [6, 'T7'], 
 const A = {
   store: null, demo: false, data: null, orig: {}, staged: new Map(), removed: new Set(),
   tab: 'designs', filter: 'all', user: '', cfg: null, remember: true,
-  tk: { status: '', date: '', data: null, error: '', photos: new Map() }, // phiếu khách
+  tk: { status: '', date: '', data: null, error: '', photos: new Map(), draft: {} }, // phiếu khách
   up: { status: '', groups: [], name: '', price: '' }, // ảnh đang chuẩn bị đăng
 };
 
@@ -376,30 +376,73 @@ function ticketsPane() {
   if (!r) return `<div class="pane">${intro}<div class="box">${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p><button class="btn add" type="button" data-tkday="${esc(A.tk.date || 'today')}">Thử lại</button>` : '<p class="adm__status">Đang tải phiếu...</p>'}</div></div>`;
   const isToday = r.date === r.today;
   const sum = r.tickets.reduce((n, t) => n + t.total, 0);
-  const own = r.tickets.filter((t) => t.items.some((i) => i.kind === 'own')).length;
+  const open = r.tickets.filter((t) => t.items.some((i) => finalPrice(t, i) == null)).length;
   const week = [...Array(7)].map((_, i) => new Date(Date.parse(r.today) - i * 864e5).toISOString().slice(0, 10));
   return `<div class="pane">${intro}
     <div class="box"><div class="box__head"><p class="tk__count"><strong>${r.tickets.length}</strong> khách ${isToday ? 'hôm nay' : `ngày ${dmy(r.date)}`}</p>
         <div class="adm__row"><input class="tk__date" type="date" data-tkdate value="${r.date}" max="${r.today}" aria-label="Chọn ngày"><button class="btn btn--sm btn--line" type="button" data-tkday="${r.date}"${st === 'loading' ? ' disabled' : ''}>${st === 'loading' ? 'Đang tải...' : 'Làm mới'}</button></div></div>
       ${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p>` : ''}
       <div class="filters">${week.map((d, i) => `<button type="button" class="chip${d === r.date ? ' is-on' : ''}" data-tkday="${d}">${i ? dmy(d).slice(0, 5) : 'Hôm nay'} <span class="chip__n">${r.counts[d] || 0}</span></button>`).join('')}</div>
-      ${r.tickets.length ? `<p class="adm__muted">Tổng giá menu tham khảo ${sum.toLocaleString('vi-VN')}k${own ? `, chưa gồm ảnh mẫu riêng trong ${own} phiếu` : ''}.</p>` : ''}</div>
+      ${r.tickets.length ? `<p class="adm__muted">Tổng tiền <b>${sum.toLocaleString('vi-VN')}k</b>${open ? `, còn ${open} phiếu có ảnh khách chưa nhập giá` : ''}.</p>` : ''}</div>
+    ${canPrice() ? '' : UPDATE_BOX}
     ${r.tickets.map(ticketCard).join('') || `<div class="box"><p class="adm__muted">${isToday ? 'Hôm nay chưa có' : 'Ngày này không có'} phiếu nào.</p></div>`}</div>`;
 }
+
+// Sửa giá cần mã Google bản 2 trở lên
+const canPrice = () => (A.tk.data?.version || 1) >= 2;
+const UPDATE_BOX = `<div class="box"><h2>Cập nhật mã Google để sửa giá</h2>
+  <p>Mã trong Google của bạn là bản cũ, xem và xoá phiếu được nhưng chưa lưu được giá. Làm một lần, trên máy tính:</p>
+  <ol class="steps">
+    <li>Mở <a class="link" href="https://script.google.com/home" target="_blank" rel="noopener">Google Apps Script</a>, vào dự án đã tạo. Xoá hết mã cũ trong khung soạn thảo.</li>
+    <li><button class="btn btn--sm btn--line" type="button" data-copycode>Sao chép mã</button> rồi dán vào, bấm nút lưu.</li>
+    <li>Bấm <b>Deploy → Manage deployments</b> (Triển khai → Quản lý bản triển khai), bấm hình cây bút, ở ô <b>Version</b> (Phiên bản) chọn <b>New version</b> (Phiên bản mới), rồi bấm <b>Deploy</b>. Không chọn New deployment, vì đường dẫn sẽ đổi.</li>
+    <li>Quay lại đây bấm <b>Làm mới</b>. Phiếu cũ và mã quản lý giữ nguyên.</li>
+  </ol></div>`;
+const finalPrice = (t, i) => t.final?.p[i.key] ?? i.price ?? null;
+const draftPrice = (t, i) => A.tk.draft[t.id]?.[i.key] ?? finalPrice(t, i) ?? '';
+const draftTotal = (t) => t.items.reduce((n, i) => n + (Number(draftPrice(t, i)) || 0), 0);
 
 // phiếu do khách gửi lên nên mọi chữ đều qua esc(), ảnh chỉ nhận ảnh trong web hoặc ảnh tải từ Drive
 function ticketCard(t) {
   const menuImg = (p) => (/^(gallery|assets)\/[\w\-./]+$/.test(p || '') ? src(p) : /^https:\/\/lh3\.googleusercontent\.com\//.test(p || '') ? p : '');
-  return `<article class="box tk"><div class="box__head"><h2>Phiếu ${esc(t.code)}</h2><p class="adm__muted">Xác nhận ${esc(t.time)}${t.updated ? `, sửa lúc ${esc(t.updated)}` : ''}</p>
+  const priced = Object.keys(t.final?.p || {}).length > 0;
+  const stale = priced && t.edits > t.final.e;
+  return `<article class="box tk" data-tk="${esc(t.id)}"><div class="box__head"><h2>Phiếu ${esc(t.code)}</h2><p class="adm__muted">Xác nhận ${esc(t.time)}${t.updated ? `, sửa lúc ${esc(t.updated)}` : ''}</p>
       <button class="ibtn ibtn--del" type="button" data-tkdel="${esc(t.id)}" aria-label="Xoá phiếu ${esc(t.code)}">${ic('del')}</button></div>
+    ${stale ? '<p class="note tk__stale">Khách đã sửa phiếu sau khi bạn lưu giá. Kiểm tra lại giá rồi lưu lần nữa.</p>' : ''}
     <ul class="tk__items">${t.items.map((i) => {
       const url = i.kind === 'own' ? A.tk.photos.get(i.photo) : menuImg(i.img);
       const pic = url ? `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Xem ảnh lớn"><img src="${esc(url)}" alt="" loading="lazy"></a>` : '<span></span>';
+      const ref = i.kind === 'own' ? 'Khách mang theo' : `Giá menu ${Number(i.price) || 0}k`;
       return `<li><div class="tk__pic"${i.kind === 'own' ? ` data-ph="${esc(i.photo)}"` : ''}>${pic}</div><div>
         <p class="tk__kind">${i.kind === 'own' ? 'Ảnh khách mang theo' : `${i.kind === 'spa' ? 'Spa' : 'Nail'} · ${esc(i.group)}`}</p><p class="tk__name">${esc(i.name)}</p>
         ${i.lines.length ? `<p>${i.lines.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</p>` : ''}${i.note ? `<p class="note">${esc(i.note)}</p>` : ''}</div>
-        <b>${i.kind === 'own' ? 'Giá tại tiệm' : `${Number(i.price) || 0}k`}</b></li>`;
-    }).join('')}</ul></article>`;
+        ${canPrice() ? `<label class="tk__price"><span>${ref}</span><span class="tk__in"><input type="number" inputmode="numeric" min="0" max="99999" data-tkprice="${esc(i.key)}" value="${esc(draftPrice(t, i))}" placeholder="Giá" aria-label="Giá chốt ${esc(i.name)} (nghìn)">k</span></label>` : `<b>${i.kind === 'own' ? 'Giá tại tiệm' : `${Number(i.price) || 0}k`}</b>`}</li>`;
+    }).join('')}</ul>
+    ${canPrice() ? `<div class="tk__foot"><p>Tổng <strong data-tktotal>${draftTotal(t).toLocaleString('vi-VN')}k</strong></p><button class="btn btn--sm" type="button" data-tksave="${esc(t.id)}"${A.tk.draft[t.id] || stale || !priced ? '' : ' disabled'}>${priced && !stale && !A.tk.draft[t.id] ? 'Đã lưu giá' : 'Lưu giá'}</button></div>` : ''}</article>`;
+}
+
+function onPriceInput(el) {
+  const card = el.closest('[data-tk]'), t = A.tk.data.tickets.find((x) => x.id === card.dataset.tk);
+  (A.tk.draft[t.id] ??= {})[el.dataset.tkprice] = el.value;
+  $('[data-tktotal]', card).textContent = `${draftTotal(t).toLocaleString('vi-VN')}k`;
+  const b = $('[data-tksave]', card); b.disabled = false; b.textContent = 'Lưu giá';
+}
+
+async function saveTicketPrices(id) {
+  const t = A.tk.data.tickets.find((x) => x.id === id);
+  const prices = Object.fromEntries(t.items.map((i) => [i.key, draftPrice(t, i)]).filter(([, v]) => v !== ''));
+  if (!Object.keys(prices).length) return toast('Nhập giá trước rồi lưu.');
+  if (Object.values(prices).some((v) => !(Number(v) >= 0 && Number(v) < 100000))) return toast('Giá cần từ 0 đến 99999 (nghìn).');
+  const ov = $('[data-saving]'); ov.hidden = false; $('[data-saving-text]').textContent = 'Đang lưu giá...';
+  try {
+    const r = await tkCall({ action: 'price', id, prices });
+    Object.assign(t, { final: r.final, total: r.total });
+    delete A.tk.draft[id];
+    renderPane();
+    toast(`Đã lưu giá phiếu ${t.code}`);
+    if (r.final.e > t.edits) await loadTickets(A.tk.data.date); // khách vừa sửa phiếu trong lúc đang nhập giá
+  } catch (e) { alert(`Chưa lưu được giá: ${e.message}`); } finally { ov.hidden = true; }
 }
 
 async function loadTickets(date) {
@@ -473,6 +516,7 @@ function bindPane(m) {
     const t = e.target;
     if (t.dataset.b != null && t.tagName !== 'SELECT') set(t.dataset.b, t.dataset.num != null ? Number(t.value || 0) : t.value);
     if (t.dataset.up) A.up[t.dataset.up] = t.value;
+    if (t.dataset.tkprice) onPriceInput(t);
   };
   m.onchange = async (e) => {
     const t = e.target;
@@ -498,6 +542,7 @@ function bindPane(m) {
     if (b.dataset.filter) { A.filter = b.dataset.filter; return renderPane(); }
     if (b.dataset.tkday) return loadTickets(b.dataset.tkday);
     if (b.dataset.tkdel) return deleteTicket(b.dataset.tkdel);
+    if (b.dataset.tksave) return saveTicketPrices(b.dataset.tksave);
     if (b.dataset.copycode != null) return copyCode();
     if (b.dataset.upgroup) { A.up.groups = toggled(A.up.groups, b.dataset.upgroup); setChip(b, A.up.groups.includes(b.dataset.upgroup)); return syncUp(); }
     if (b.dataset.itemgroup) return toggleItemGroup(b);
@@ -511,7 +556,7 @@ function bindPane(m) {
     if (b.dataset.publish != null) publish();
   };
   if (A.tab === 'tickets' && !A.tk.status) loadTickets(A.tk.date);
-  if (A.tab === 'account' && !A.code) fetch('../google/Code.gs', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((s) => (A.code = s)).catch(() => {});
+  if (['account', 'tickets'].includes(A.tab) && !A.code) fetch('../google/Code.gs', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((s) => (A.code = s)).catch(() => {});
   const drop = $('[data-drop]', m);
   if (drop) {
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('is-over'); };

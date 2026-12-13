@@ -132,6 +132,19 @@
 .tk__items li { display: grid; grid-template-columns: 84px 1fr auto; gap: 14px; align-items: start; font-size: 14px; padding-top: 14px; border-top: 1px solid var(--sand); }
 .tk__items li > div { min-width: 0; overflow-wrap: anywhere; }
 .tk__items b { color: var(--sale); white-space: nowrap; }
+.tk__price { display: grid; gap: 6px; justify-items: end; font-size: 12px; color: var(--muted); }
+.tk__in { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.tk__in input { width: 96px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--sand-2); background: var(--cream); color: var(--ink); font: 700 16px var(--sans); text-align: right; }
+.tk__in input:focus { outline: 2px solid var(--caramel); outline-offset: -1px; }
+.tk__foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 14px; border-top: 1px solid var(--sand); }
+.tk__foot strong { font-size: 22px; color: var(--sale); margin-left: 6px; }
+.tk__foot .btn { min-height: 44px; }
+.tk__stale { color: var(--sale); font-weight: 600; }
+@media (max-width: 640px) {
+  .tk__items li { grid-template-columns: 84px 1fr; }
+  .tk__items li > .tk__price, .tk__items li > b { grid-column: 2; }
+  .tk__price { grid-template-columns: 1fr auto; align-items: center; justify-items: start; }
+}
 .tk__pic { aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: var(--sand); font-size: 12px; text-align: center; }
 .tk__pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tk__kind { font-size: 12px; font-weight: 600; color: var(--muted); }

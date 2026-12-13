@@ -310,7 +310,7 @@ export function initTicket(data, { onEdit } = {}) {
     sending = true; syncConfirm();
     let error = '';
     try {
-      await callTickets(url, { action: 'confirm', id: t.id, code: t.code, items: t.items.map(describe), photos: ticket.own().map((o) => ({ id: o.photo, data: o.data.split(',')[1] })) });
+      await callTickets(url, { action: 'confirm', id: t.id, code: t.code, items: t.items.map((e) => ({ key: e.key, ...describe(e) })), photos: ticket.own().map((o) => ({ id: o.photo, data: o.data.split(',')[1] })) });
       t.confirmed = { day: vnDay(), sig };
       if (ticket.state === t) ticket.save();
     } catch (e) { error = `Chưa gửi được phiếu. ${e.message}`; }

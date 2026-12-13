@@ -10,7 +10,8 @@
  *  4. Dán đường dẫn web app và mã quản lý vào trang quản trị > Tài khoản > Sổ phiếu khách.
  */
 const TZ = 'Asia/Ho_Chi_Minh';
-const HEAD = ['Mã phiếu', 'Số phiếu', 'Ngày', 'Giờ xác nhận', 'Cập nhật lúc', 'Số lần xác nhận', 'Nội dung', 'Tổng menu (nghìn)', 'Dữ liệu', 'Ảnh'];
+const VERSION = 2;        // trang quản trị dựa vào số này để nhắc cập nhật mã
+const HEAD = ['Mã phiếu', 'Số phiếu', 'Ngày', 'Giờ xác nhận', 'Cập nhật lúc', 'Số lần xác nhận', 'Nội dung', 'Tổng (nghìn)', 'Dữ liệu', 'Ảnh', 'Giá chốt'];
 const MAX_DAY = 200;      // số phiếu tối đa một ngày, để người lạ không làm đầy Drive
 const MAX_EDITS = 30;     // số lần xác nhận tối đa của một phiếu
 const MAX_PHOTOS = 3;
@@ -43,6 +44,7 @@ function doPost(e) {
     if (q.action === 'ping') return reply({ ok: true, sheet: SpreadsheetApp.openById(prop('SHEET')).getUrl() });
     if (q.action === 'list') return reply(listTickets(q));
     if (q.action === 'photo') return reply(readPhoto(q));
+    if (q.action === 'price') return reply(locked(() => savePrices(q)));
     if (q.action === 'delete') return reply(locked(() => deleteTicket(q)));
     throw new Error('Yêu cầu không hợp lệ.');
   } catch (err) {
@@ -54,8 +56,7 @@ function doPost(e) {
 function confirmTicket(q) {
   if (!/^[0-9a-f-]{36}$/.test(String(q.id)) || !/^[A-Z]\d{2,3}$/.test(String(q.code))) throw new Error('Phiếu không hợp lệ.');
   if (!Array.isArray(q.items) || !q.items.length || q.items.length > 40) throw new Error('Phiếu trống hoặc quá dài.');
-  const items = q.items.map(cleanItem);
-  const total = items.reduce((t, i) => t + (i.price || 0), 0);
+  const items = withKeys(q.items.map(cleanItem));
   const json = JSON.stringify(items);
   if (json.length > 45000) throw new Error('Phiếu quá dài.');
 
@@ -82,9 +83,14 @@ function confirmTicket(q) {
     photos[id] = DriveApp.getFolderById(prop('FOLDER')).createFile(blob).getId();
   });
 
-  const row = [q.id, q.code, old ? old.values[2] : today, old ? old.values[3] : time(now), old ? time(now) : '', String(edits), summary(items), String(total), json, JSON.stringify(photos)];
+  // giá My đã chốt được giữ lại cho những mục vẫn còn trong phiếu
+  const final = readFinal(old && old.values[10]);
+  Object.keys(final.p).filter((k) => !items.some((i) => i.key === k)).forEach((k) => { delete final.p[k]; });
+
+  const row = [q.id, q.code, old ? old.values[2] : today, old ? old.values[3] : time(now), old ? time(now) : '', String(edits), summary(items, final.p), String(totalOf(items, final.p)), json, JSON.stringify(photos), JSON.stringify(final)];
   let n = old && old.row;
   if (!n) { n = sh.getLastRow() + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200); }
+  writeHead(sh);
   sh.getRange(n, 1, 1, row.length).setNumberFormat('@').setValues([row]);
   Object.keys(had).filter((id) => !photos[id]).forEach((id) => trash(had[id]));
   return { ok: true, code: q.code };
@@ -96,6 +102,7 @@ function cleanItem(i) {
   const price = Number(i.price);
   const out = { kind: kind, name: s(i.name, 120), group: s(i.group, 160), note: s(i.note, 300) };
   out.lines = (Array.isArray(i.lines) ? i.lines : []).slice(0, 12).map((l) => [s(l[0], 60), s(l[1], 200)]);
+  if (/^[a-z0-9]{4,20}$/.test(String(i.key))) out.key = i.key;
   if (kind === 'own') {
     if (!/^[a-z0-9]{6,20}$/.test(String(i.photo))) throw new Error('Ảnh không hợp lệ.');
     out.photo = i.photo;
@@ -106,8 +113,35 @@ function cleanItem(i) {
   return out;
 }
 
-function summary(items) {
-  return items.map((i, n) => (n + 1) + ') ' + [i.kind === 'spa' ? 'Spa' : 'Nail', i.name].concat(i.lines.map((l) => l[0] + ': ' + l[1]), i.note ? ['Ghi chú: ' + i.note] : [], i.kind === 'own' ? ['giá báo tại tiệm'] : [i.price + 'k']).join(' | ')).join('\n');
+// ---------- Giá chốt: { e: số lần khách xác nhận lúc chốt, p: { mã mục: giá } } ----------
+function withKeys(items) { items.forEach((i, n) => { i.key = i.key || i.photo || 'muc' + n; }); return items; }
+function readFinal(s) { const f = s ? JSON.parse(s) : {}; return { e: f.e || 0, p: f.p || {} }; }
+function priceOf(i, p) { return p[i.key] != null ? p[i.key] : i.price; }
+function totalOf(items, p) { return items.reduce((t, i) => t + (priceOf(i, p) || 0), 0); }
+function writeHead(sh) { const r = sh.getRange(1, 1, 1, HEAD.length); if (!r.getDisplayValues()[0][HEAD.length - 1]) r.setValues([HEAD]); }
+
+function savePrices(q) {
+  const sh = sheet();
+  const r = findRow(sh, q.id);
+  if (!r) throw new Error('Không tìm thấy phiếu. Có thể phiếu đã bị xoá.');
+  const items = withKeys(JSON.parse(r.values[8]));
+  const p = {};
+  items.forEach((i) => {
+    const v = (q.prices || {})[i.key];
+    if (v == null || v === '') return;
+    if (!(Number(v) >= 0 && Number(v) < 100000)) throw new Error('Giá không hợp lệ.');
+    p[i.key] = Math.round(Number(v));
+  });
+  const final = { e: Number(r.values[5]), p: p };
+  const total = totalOf(items, p);
+  writeHead(sh);
+  sh.getRange(r.row, 7, 1, 2).setNumberFormat('@').setValues([[summary(items, p), String(total)]]);
+  sh.getRange(r.row, 11, 1, 1).setNumberFormat('@').setValues([[JSON.stringify(final)]]);
+  return { ok: true, final: final, total: total };
+}
+
+function summary(items, p) {
+  return items.map((i, n) => (n + 1) + ') ' + [i.kind === 'spa' ? 'Spa' : 'Nail', i.name].concat(i.lines.map((l) => l[0] + ': ' + l[1]), i.note ? ['Ghi chú: ' + i.note] : [], priceOf(i, p) == null ? ['giá báo tại tiệm'] : [priceOf(i, p) + 'k']).join(' | ')).join('\n');
 }
 
 // ---------- Trang quản trị ----------
@@ -121,10 +155,10 @@ function listTickets(q) {
   const first = days.indexOf(date), last = days.lastIndexOf(date);
   if (first >= 0) {
     sh.getRange(first + 2, 1, last - first + 1, HEAD.length).getDisplayValues().forEach((v) => {
-      if (v[2] === date) tickets.push({ id: v[0], code: v[1], time: v[3], updated: v[4], edits: Number(v[5]), total: Number(v[7]), items: JSON.parse(v[8]) });
+      if (v[2] === date) tickets.push({ id: v[0], code: v[1], time: v[3], updated: v[4], edits: Number(v[5]), total: Number(v[7]), items: withKeys(JSON.parse(v[8])), final: readFinal(v[10]) });
     });
   }
-  return { ok: true, today: day(new Date()), date: date, counts: counts, tickets: tickets.reverse() };
+  return { ok: true, version: VERSION, today: day(new Date()), date: date, counts: counts, tickets: tickets.reverse() };
 }
 
 function readPhoto(q) {

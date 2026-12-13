@@ -16,7 +16,7 @@ Web tĩnh (HTML, CSS, JS thuần, không cần build) chạy trên GitHub Pages.
 | Mục | Làm được gì |
 | --- | --- |
 | Mẫu nail | Đăng ảnh iPhone (mỗi lần một ảnh, chọn được nhiều nhóm, tự xoay và nén); sửa tên, giá, nhóm, nhãn Hot; xoá ảnh |
-| Phiếu khách | Số khách đã xác nhận theo ngày, nội dung phiếu, ảnh khách mang theo; xoá phiếu nhầm |
+| Phiếu khách | Số khách đã xác nhận theo ngày, nội dung phiếu, ảnh khách mang theo; nhập và lưu giá chốt từng món; xoá phiếu nhầm |
 | Nhóm nail | Thêm, xoá, đổi tên, đổi thứ tự nhóm; giá "từ" của nhóm |
 | Tuỳ chọn nail | Kiểu làm, dáng móng, độ dài, làm thêm, kèm giá cộng thêm; thêm tuỳ chọn mới |
 | Bảng giá nail | Các nhóm giá và dòng giá |
@@ -74,7 +74,8 @@ Khách bấm **Xác nhận phiếu** thì phiếu được gửi tới một web
 Cài một lần theo các bước trong admin, mục **Tài khoản → Sổ phiếu khách**. Chưa nối thì web không hiện nút xác nhận.
 
 - Đường dẫn web app nằm công khai trong `data/site.json` vì máy khách cần nó để gửi phiếu. Chỉ có đường dẫn thì gửi được phiếu nhưng không đọc được phiếu.
-- Xem và xoá phiếu cần **mã quản lý**, được mã hoá cùng token trong `data/admin.json`.
+- Giá chốt lưu riêng ở cột "Giá chốt", nên khách sửa phiếu không làm mất giá đã lưu. Khách không thấy giá này trên phiếu của họ.
+- Xem, sửa giá và xoá phiếu cần **mã quản lý**, được mã hoá cùng token trong `data/admin.json`.
 - Giới hạn: 200 phiếu mỗi ngày, 30 lần xác nhận mỗi phiếu, 3 ảnh mỗi phiếu. Sửa ở đầu file `google/Code.gs`.
 - Sửa `Code.gs` xong phải vào **Deploy → Manage deployments → Edit → New version** thì mới có hiệu lực, đường dẫn giữ nguyên.
 
