@@ -47,6 +47,12 @@
       "name": "Trái cây",
       "desc": "Trái cây, hoa quả",
       "from": 200
+    },
+    {
+      "id": "them-nhom-test1",
+      "name": "thêm nhóm test1",
+      "desc": "",
+      "from": 200
     }
   ],
   "options": [

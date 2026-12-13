@@ -58,7 +58,10 @@
       "name": "Hồng baby bóng",
       "price": 150,
       "added": "2026-11-27T10:00:00+07:00",
-      "hot": false
+      "hot": false,
+      "groups": [
+        "son-gel"
+      ]
     },
     {
       "id": "son-gel-do-ruou",
