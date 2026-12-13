@@ -92,5 +92,8 @@
     "owner": "",
     "repo": "",
     "branch": "main"
+  },
+  "tickets": {
+    "url": "https://script.google.com/macros/s/AKfycbxW60yCzKOejqTer1rEEk0F-g92ze9bGKMrr_KfM3eZakDgtYXnglQ9YJtGXAvHmlO5mA/exec"
   }
 }
