@@ -39,6 +39,7 @@ init();
 async function init() {
   bindLogin();
   const s = readSession();
+  A.user = s?.user || ''; // cần tên đăng nhập để kiểm tra lại mật khẩu trong mục Tài khoản
   if (s?.cfg) await connect(s.cfg, true);
   else if (s?.user) await startDemo(true);
   else showLogin();
