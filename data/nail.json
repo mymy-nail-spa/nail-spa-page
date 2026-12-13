@@ -148,12 +148,12 @@
         {
           "id": "vua",
           "label": "Vừa",
-          "add": 20
+          "add": 0
         },
         {
           "id": "dai",
           "label": "Dài",
-          "add": 50
+          "add": 0
         }
       ]
     },
@@ -165,12 +165,12 @@
         {
           "id": "thao",
           "label": "Tháo gel cũ",
-          "add": 30
+          "add": 20
         },
         {
           "id": "cat-da",
           "label": "Cắt da",
-          "add": 30
+          "add": 20
         },
         {
           "id": "da-them",
