@@ -492,6 +492,16 @@ dialog::backdrop { background: rgba(40, 22, 12, .6); }
 .ticket__confirm p:empty { display: none; }
 .ticket__confirm p.is-error { color: var(--sale); font-weight: 600; }
 
+.ticket__confirm .btn--sm { min-height: 44px; font-size: 13px; }
+.book { display: grid; gap: 14px; padding: 20px; background: #fff; border-radius: var(--r); box-shadow: var(--shadow); }
+.book h3 { font-family: var(--serif); font-size: 26px; font-weight: 700; font-variant-numeric: lining-nums; color: var(--brown); line-height: 1.15; }
+.book__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.book .field { min-width: 0; }
+.book .field input, .book .field select { width: 100%; min-width: 0; min-height: 50px; font-size: 16px; }
+.book__close { justify-self: center; min-height: 44px; padding: 0 12px; background: none; border: 0; font-size: 14px; font-weight: 600; color: var(--caramel); text-decoration: underline; text-underline-offset: 4px; }
+.book--done { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.ticket__confirm .book--done p { text-align: left; font-size: 15px; margin-top: 4px; }
+
 /* ---------- Ảnh mẫu khách mang theo ---------- */
 .pick { position: relative; overflow: hidden; cursor: pointer; }
 .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }

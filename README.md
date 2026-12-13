@@ -79,6 +79,12 @@ Cài một lần theo các bước trong admin, mục **Tài khoản → Sổ ph
 - Giới hạn: 200 phiếu mỗi ngày, 30 lần xác nhận mỗi phiếu, 3 ảnh mỗi phiếu. Sửa ở đầu file `google/Code.gs`.
 - Sửa `Code.gs` xong phải vào **Deploy → Manage deployments → Edit → New version** thì mới có hiệu lực, đường dẫn giữ nguyên.
 
+## Đặt lịch
+
+Trong phiếu chọn, khách bấm **Đặt lịch hẹn**, chọn ngày giờ (cách 30 phút, trong giờ mở cửa ở `data/site.json`), nhập tên và số điện thoại. Phiếu lưu như bình thường, tính vào **ngày hẹn**, và script tạo lịch trong Google Calendar chính của tài khoản, nhắc trước 1 ngày và 1 giờ, kèm một email báo ngay. Khách sửa phiếu thì lịch sửa theo, xoá phiếu trong admin thì lịch cũng xoá.
+
+Nút đặt lịch chỉ hiện khi mã Google đang chạy là bản 3 trở lên. Web không chặn trùng giờ. Độ dài lịch hẹn, thời gian nhắc và giới hạn mỗi ngày sửa ở đầu `google/Code.gs`; hàm `thuThongBao` dùng để thử thông báo trên điện thoại.
+
 ## Ảnh
 
 - Ảnh mẫu hiện tại lấy từ [Unsplash](https://unsplash.com) (Unsplash License, dùng thương mại được, không bắt buộc ghi nguồn). Đây chỉ là ảnh minh hoạ, nên thay bằng ảnh thật của tiệm qua trang quản trị.

@@ -152,3 +152,13 @@
 .tk__items .note { margin-top: 6px; }
 .steps { display: grid; gap: 12px; padding-left: 22px; list-style: decimal; font-size: 14px; }
 .steps .link { color: var(--caramel); text-decoration: underline; }
+
+/* lịch hẹn */
+.tk__book { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 16px; border-radius: 12px; background: var(--cream-2); }
+.tk__book b { color: var(--brown); font-size: 17px; }
+.tk .link, .tk__next .link { color: var(--caramel); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 8px 0; }
+.tk__next li { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 4px 14px; font-size: 14px; border-top: 1px solid var(--sand); min-height: 48px; }
+.tk__next button { text-align: left; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; }
+.tk__next button b { color: var(--caramel); font-size: 16px; }
+.tk__next span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .tk__next li { grid-template-columns: 1fr auto; padding: 4px 0; } .tk__next span { grid-column: 1 / -1; grid-row: 2; padding-bottom: 6px; } }

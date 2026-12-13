@@ -147,7 +147,7 @@ const STORE = 'mymy-ticket-v1';
 const MAX_OWN = 3; // số ảnh mẫu riêng tối đa, khớp với google/Code.gs
 export const ticket = {
   data: null, // dữ liệu web
-  state: { code: '', items: [] }, // sau khi xác nhận có thêm: id, confirmed { day, sig }
+  state: { code: '', items: [] }, // sau khi xác nhận có thêm: id, confirmed { day, sig }, booking { date, time, name, phone }
   load() { try { const t = JSON.parse(localStorage.getItem(STORE)); if (t?.items) this.state = t; } catch {} this.newDay(); return this; },
   persist() { try { localStorage.setItem(STORE, JSON.stringify(this.state)); return true; } catch { return false; } },
   save() { const ok = this.persist(); this.sync(); return ok; },
@@ -165,10 +165,10 @@ export const ticket = {
   /** Nội dung phiếu, không kèm dữ liệu ảnh, để biết khách có sửa sau khi xác nhận không. */
   sig() { return JSON.stringify(this.state.items.map(({ data, ...t }) => t)); },
   status() { const c = this.state.confirmed; return !c ? 'new' : c.sig === this.sig() ? 'ok' : 'changed'; },
-  /** Sang ngày khác thì là lượt khách mới: giữ các mục đã chọn nhưng lấy số phiếu mới. */
+  /** Sang ngày khác thì là lượt khách mới: giữ các mục đã chọn nhưng lấy số phiếu mới. Phiếu đặt lịch giữ số đến hết ngày hẹn. */
   newDay() {
     const c = this.state.confirmed;
-    if (!c || c.day === vnDay()) return;
+    if (!c || vnDay() <= (this.state.booking?.date ?? c.day)) return;
     this.state = { code: this.state.items.length ? newCode() : '', items: this.state.items };
     this.persist();
   },
@@ -280,9 +280,9 @@ export function initTicket(data, { onEdit } = {}) {
       <span class="ticket__code" aria-label="Số phiếu">${esc(t.code)}</span></div>
       <ol class="titems">${t.items.map(row).join('')}</ol>
       <div class="ticket__sum"><p>Tổng tham khảo</p><strong>${own === t.items.length ? 'Báo giá tại tiệm' : fmtK(total)}</strong><small>${own && own < t.items.length ? `Chưa gồm ${own} ảnh mẫu của bạn. ` : ''}Giá chốt tại tiệm sau khi My tư vấn.</small></div>
-      ${url ? `<div class="ticket__confirm"><button class="btn btn--block" type="button" data-t-confirm></button><p role="status" data-t-msg></p></div>` : ''}
+      ${url ? `<div class="ticket__confirm"><button class="btn btn--block" type="button" data-t-confirm></button><div data-t-book></div><p role="status" data-t-msg></p></div>` : ''}
       <div class="ticket__acts"><a class="btn btn--line" href="nail.html">Chọn thêm nail</a><a class="btn btn--line" href="spa.html">Chọn thêm spa</a>${own < MAX_OWN ? ownButton('Thêm ảnh của bạn', 'btn--line') : ''}<button class="btn btn--line" type="button" data-t-clear>${t.confirmed ? 'Lập phiếu mới' : 'Xoá phiếu'}</button></div>`;
-    syncConfirm();
+    renderBook(); syncConfirm();
   }
 
   // ---------- Xác nhận phiếu ----------
@@ -290,16 +290,20 @@ export function initTicket(data, { onEdit } = {}) {
   function syncConfirm(error = '') {
     const b = $('[data-t-confirm]', d);
     if (!b) return;
-    const st = ticket.status();
+    const t = ticket.state, st = ticket.status();
     b.classList.toggle('is-ok', st === 'ok' && !sending);
+    const booked = t.booking;
+    b.hidden = bookOpen;
     b.disabled = sending || st === 'ok';
-    b.innerHTML = sending ? 'Đang gửi...' : st === 'ok' ? `${svg('check')} Đã xác nhận` : st === 'changed' ? 'Xác nhận thay đổi' : 'Xác nhận phiếu';
+    b.innerHTML = sending ? 'Đang gửi...' : st === 'ok' ? `${svg('check')} ${booked ? 'Đã đặt lịch' : 'Đã xác nhận'}` : st === 'changed' ? 'Xác nhận thay đổi' : 'Xác nhận phiếu';
     $('[data-t-clear]', d).textContent = st === 'new' ? 'Xoá phiếu' : 'Lập phiếu mới';
+    const bs = $('[data-book-send]', d);
+    if (bs) { bs.disabled = sending; bs.textContent = sending ? 'Đang gửi...' : booked ? 'Lưu lịch hẹn mới' : 'Xác nhận đặt lịch'; }
     const m = $('[data-t-msg]', d);
     m.classList.toggle('is-error', !!error);
-    m.textContent = error || (st === 'ok' ? '' : st === 'changed' ? 'Bạn vừa sửa phiếu. Bấm xác nhận để My nhận nội dung mới.' : 'Khi xác nhận, nội dung phiếu và ảnh của bạn được gửi cho tiệm.');
+    m.textContent = error || (bookOpen ? 'Phiếu, tên và số điện thoại của bạn được gửi cho tiệm.' : st === 'ok' ? (booked ? 'My sẽ liên hệ để xác nhận lịch hẹn.' : '') : st === 'changed' ? 'Bạn vừa sửa phiếu. Bấm xác nhận để My nhận nội dung mới.' : 'Khi xác nhận, nội dung phiếu và ảnh của bạn được gửi cho tiệm.');
   }
-  async function confirmTicket() {
+  async function confirmTicket(newBooking = null) {
     if (sending || !ticket.state.items.length) return;
     const before = ticket.state.code;
     ticket.newDay();
@@ -307,19 +311,91 @@ export function initTicket(data, { onEdit } = {}) {
     if (t.code !== before) render();
     if (!t.id) { t.id = newId(); ticket.persist(); }
     const sig = ticket.sig();
+    const booking = newBooking || t.booking;
     sending = true; syncConfirm();
     let error = '';
     try {
-      await callTickets(url, { action: 'confirm', id: t.id, code: t.code, items: t.items.map((e) => ({ key: e.key, ...describe(e) })), photos: ticket.own().map((o) => ({ id: o.photo, data: o.data.split(',')[1] })) });
+      await callTickets(url, { action: booking ? 'book' : 'confirm', id: t.id, code: t.code, items: t.items.map((e) => ({ key: e.key, ...describe(e) })), photos: ticket.own().map((o) => ({ id: o.photo, data: o.data.split(',')[1] })), ...(booking ? { booking } : {}) });
       t.confirmed = { day: vnDay(), sig };
+      if (booking) t.booking = booking;
+      if (newBooking) { bookOpen = false; draft = null; }
       if (ticket.state === t) ticket.save();
     } catch (e) { error = `Chưa gửi được phiếu. ${e.message}`; }
-    sending = false; syncConfirm(error);
+    sending = false;
+    if (!error) renderBook();
+    syncConfirm(error);
   }
+
+  // ---------- Đặt lịch ----------
+  let bookOpen = false, draft = null, canBook = sessionStorage.getItem('mymy-can-book') === '1';
+  /** Chỉ hiện nút đặt lịch khi mã Google của tiệm đã có chức năng này (bản 3). */
+  async function checkBook() {
+    if (!url || canBook) return;
+    try {
+      const r = await fetch(url).then((x) => x.json());
+      if (!(r.version >= 3)) return;
+      canBook = true; sessionStorage.setItem('mymy-can-book', '1'); renderBook();
+    } catch {} // không đặt lịch được thì phiếu vẫn dùng như thường
+  }
+  const hoursOf = (date) => data.site.hours?.find((h) => h.days.includes(new Date(`${date}T00:00:00Z`).getUTCDay()));
+  const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  /** Các giờ hẹn cách nhau 30 phút trong giờ mở cửa; hôm nay thì chỉ còn giờ chưa qua. */
+  function slots(date) {
+    const h = date && hoursOf(date);
+    if (!h) return [];
+    const now = date === vnDay() ? mins(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' }).format()) + 30 : 0;
+    const out = [];
+    for (let m = Math.ceil(mins(h.open) / 30) * 30; m <= mins(h.close) - 30; m += 30) if (m >= now) out.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    return out;
+  }
+  const dayText = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString('vi-VN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'numeric' });
+  const maxDay = () => vnDay(new Date(Date.now() + 59 * 864e5));
+  function timeOptions() {
+    const list = slots(draft.date);
+    if (!list.includes(draft.time)) draft.time = '';
+    return `<option value="">${!draft.date ? 'Chọn ngày trước' : list.length ? 'Chọn giờ' : hoursOf(draft.date) ? 'Hết giờ trong ngày' : 'Ngày này tiệm nghỉ'}</option>${list.map((x) => `<option${x === draft.time ? ' selected' : ''}>${x}</option>`).join('')}`;
+  }
+  function renderBook() {
+    const box = $('[data-t-book]', d);
+    if (!box) return;
+    const bk = ticket.state.booking;
+    if (bookOpen) {
+      box.innerHTML = `<form class="book" data-book-form><h3>${bk ? 'Đổi lịch hẹn' : 'Đặt lịch'}</h3>
+        <div class="book__row"><label class="field"><span class="field__label">Ngày hẹn</span><input type="date" name="date" min="${vnDay()}" max="${maxDay()}" value="${esc(draft.date)}" required></label>
+          <label class="field"><span class="field__label">Giờ hẹn</span><select name="time" required>${timeOptions()}</select></label></div>
+        <label class="field"><span class="field__label">Tên của bạn</span><input name="name" maxlength="60" autocomplete="name" value="${esc(draft.name)}" required></label>
+        <label class="field"><span class="field__label">Số điện thoại</span><input type="tel" name="phone" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{9,11}" title="Từ 9 đến 11 số" value="${esc(draft.phone)}" required></label>
+        <button class="btn btn--block" type="submit" data-book-send></button>
+        <button class="book__close" type="button" data-book-close>${bk ? 'Giữ lịch cũ' : 'Không đặt lịch nữa'}</button></form>`;
+    } else if (bk) {
+      box.innerHTML = `<div class="book book--done"><div><h3>${bk.time}, ${esc(dayText(bk.date))}</h3><p>${esc(bk.name)} · ${esc(bk.phone)}</p></div><button class="btn btn--sm btn--line" type="button" data-book-open>Đổi lịch</button></div>`;
+    } else box.innerHTML = canBook ? `<button class="btn btn--line btn--block" type="button" data-book-open>${svg('clock')} Đặt lịch hẹn</button>` : '';
+  }
+  function toggleBook(on) {
+    bookOpen = on;
+    if (on) draft = { date: '', time: '', name: '', phone: '', ...ticket.state.booking };
+    renderBook(); syncConfirm();
+    if (on) $('[data-book-form]', d).scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+  }
+  d.addEventListener('input', (e) => {
+    const f = e.target.closest('[data-book-form]');
+    if (!f) return;
+    if (e.target.name === 'phone') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 11);
+    draft[e.target.name] = e.target.value;
+    if (e.target.name === 'date') f.time.innerHTML = timeOptions();
+  });
+  d.addEventListener('submit', (e) => {
+    if (!e.target.closest('[data-book-form]')) return;
+    e.preventDefault();
+    draft.name = draft.name.trim();
+    if (!draft.name) return syncConfirm('Bạn nhập tên giúp My nhé.');
+    if (!slots(draft.date).includes(draft.time)) { renderBook(); return syncConfirm('Giờ này đã qua hoặc tiệm nghỉ. Bạn chọn giờ khác nhé.'); }
+    confirmTicket({ date: draft.date, time: draft.time, name: draft.name, phone: draft.phone });
+  });
 
   let wake = null;
   const keepAwake = async (on) => { try { if (on && 'wakeLock' in navigator) wake = await navigator.wakeLock.request('screen'); else if (!on && wake) { await wake.release(); wake = null; } } catch {} };
-  const open = () => { ticket.newDay(); render(); if (!d.open) d.showModal(); keepAwake(true); };
+  const open = () => { ticket.newDay(); if (!ticket.state.items.length) bookOpen = false; render(); checkBook(); if (!d.open) d.showModal(); keepAwake(true); };
   document.addEventListener('ticket:open', open);
   document.addEventListener('ticket:change', renderOwn);
   document.addEventListener('click', (e) => {
@@ -340,9 +416,11 @@ export function initTicket(data, { onEdit } = {}) {
   d.addEventListener('click', (e) => {
     if (e.target.closest('[data-t-close]')) d.close();
     if (e.target.closest('[data-t-confirm]')) confirmTicket();
+    if (e.target.closest('[data-book-open]')) toggleBook(true);
+    if (e.target.closest('[data-book-close]') && !sending) toggleBook(false);
     const rm = e.target.closest('[data-t-remove]'); if (rm) { ticket.remove(rm.dataset.tRemove); render(); }
     const ed = e.target.closest('[data-t-edit]'); if (ed) { d.close(); onEdit(ticket.state.items.find((x) => x.key === ed.dataset.tEdit)); }
-    if (e.target.closest('[data-t-clear]') && confirm(ticket.state.confirmed ? `Lập phiếu mới cho khách khác? Phiếu ${ticket.state.code} đã xác nhận vẫn được giữ ở tiệm.` : 'Xoá hết các mục trong phiếu?')) { ticket.clear(); render(); }
+    if (e.target.closest('[data-t-clear]') && confirm(ticket.state.confirmed ? `Lập phiếu mới cho khách khác? Phiếu ${ticket.state.code} đã xác nhận vẫn được giữ ở tiệm.` : 'Xoá hết các mục trong phiếu?')) { bookOpen = false; ticket.clear(); render(); }
   });
   document.addEventListener('visibilitychange', () => { if (d.open && document.visibilityState === 'visible') keepAwake(true); });
   if (location.hash === '#phieu') setTimeout(open, 50);

@@ -370,32 +370,41 @@ const tkCall = (body) => callTickets(A.data.site.tickets.url, { key: A.cfg.ticke
 const tkReady = () => !!(A.data.site.tickets?.url && A.cfg?.ticketKey);
 
 function ticketsPane() {
-  const intro = head('Phiếu khách', 'Phiếu khách đã bấm xác nhận. Khách sửa và xác nhận lại thì phiếu ở đây cập nhật theo, vẫn giữ số cũ.');
+  const intro = head('Phiếu khách', 'Phiếu khách đã bấm xác nhận hoặc đặt lịch. Phiếu đặt lịch nằm ở ngày hẹn. Khách sửa và xác nhận lại thì phiếu ở đây cập nhật theo, vẫn giữ số cũ.');
   if (!tkReady()) return `<div class="pane">${intro}<div class="box"><p>${A.data.site.tickets?.url && A.store ? 'Máy này đăng nhập từ trước khi nối sổ phiếu. Đăng xuất rồi đăng nhập lại để xem.' : 'Chưa nối sổ phiếu. Làm một lần theo hướng dẫn trong mục Tài khoản, sau đó web sẽ hiện nút xác nhận cho khách.'}</p><button class="btn add" type="button" data-goaccount>Mở mục Tài khoản</button></div></div>`;
   const { status: st, data: r, error } = A.tk;
   if (!r) return `<div class="pane">${intro}<div class="box">${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p><button class="btn add" type="button" data-tkday="${esc(A.tk.date || 'today')}">Thử lại</button>` : '<p class="adm__status">Đang tải phiếu...</p>'}</div></div>`;
   const isToday = r.date === r.today;
+  const booked = r.tickets.filter((t) => t.booking).length;
+  const list = [...r.tickets].sort((a, b) => (a.booking?.time || '99').localeCompare(b.booking?.time || '99')); // có hẹn lên trước, theo giờ
   const sum = r.tickets.reduce((n, t) => n + t.total, 0);
   const open = r.tickets.filter((t) => t.items.some((i) => finalPrice(t, i) == null)).length;
   const week = [...Array(7)].map((_, i) => new Date(Date.parse(r.today) - i * 864e5).toISOString().slice(0, 10));
   return `<div class="pane">${intro}
-    <div class="box"><div class="box__head"><p class="tk__count"><strong>${r.tickets.length}</strong> khách ${isToday ? 'hôm nay' : `ngày ${dmy(r.date)}`}</p>
-        <div class="adm__row"><input class="tk__date" type="date" data-tkdate value="${r.date}" max="${r.today}" aria-label="Chọn ngày"><button class="btn btn--sm btn--line" type="button" data-tkday="${r.date}"${st === 'loading' ? ' disabled' : ''}>${st === 'loading' ? 'Đang tải...' : 'Làm mới'}</button></div></div>
+    <div class="box"><div class="box__head"><p class="tk__count"><strong>${r.tickets.length}</strong> khách ${isToday ? 'hôm nay' : `ngày ${dmy(r.date)}`}${booked ? `, ${booked} có đặt lịch` : ''}</p>
+        <div class="adm__row"><input class="tk__date" type="date" data-tkdate value="${r.date}" aria-label="Chọn ngày"><button class="btn btn--sm btn--line" type="button" data-tkday="${r.date}"${st === 'loading' ? ' disabled' : ''}>${st === 'loading' ? 'Đang tải...' : 'Làm mới'}</button></div></div>
       ${st === 'error' ? `<p class="adm__status is-error">${esc(error)}</p>` : ''}
       <div class="filters">${week.map((d, i) => `<button type="button" class="chip${d === r.date ? ' is-on' : ''}" data-tkday="${d}">${i ? dmy(d).slice(0, 5) : 'Hôm nay'} <span class="chip__n">${r.counts[d] || 0}</span></button>`).join('')}</div>
       ${r.tickets.length ? `<p class="adm__muted">Tổng tiền <b>${sum.toLocaleString('vi-VN')}k</b>${open ? `, còn ${open} phiếu có ảnh khách chưa nhập giá` : ''}.</p>` : ''}</div>
-    ${canPrice() ? '' : UPDATE_BOX}
-    ${r.tickets.map(ticketCard).join('') || `<div class="box"><p class="adm__muted">${isToday ? 'Hôm nay chưa có' : 'Ngày này không có'} phiếu nào.</p></div>`}</div>`;
+    ${(r.version || 1) >= 3 ? upcomingBox(r) : UPDATE_BOX}
+    ${list.map(ticketCard).join('') || `<div class="box"><p class="adm__muted">${isToday ? 'Hôm nay chưa có' : 'Ngày này không có'} phiếu nào.</p></div>`}</div>`;
 }
 
-// Sửa giá cần mã Google bản 2 trở lên
+function upcomingBox(r) {
+  if (!r.upcoming.length) return '';
+  return `<div class="box"><h2>Lịch hẹn sắp tới (${r.upcoming.length})</h2><ul class="tk__next">${r.upcoming.map((b) => `<li><button type="button" data-tkday="${esc(b.date)}"><b>${esc(b.time)}</b> ${b.date === r.today ? 'hôm nay' : esc(dmy(b.date).slice(0, 5))}</button><span>${esc(b.name)} · Phiếu ${esc(b.code)}</span><a class="link" href="tel:${esc(b.phone)}">${esc(b.phone)}</a></li>`).join('')}</ul></div>`;
+}
+
+// Sửa giá cần mã Google bản 2 trở lên, đặt lịch cần bản 3
 const canPrice = () => (A.tk.data?.version || 1) >= 2;
-const UPDATE_BOX = `<div class="box"><h2>Cập nhật mã Google để sửa giá</h2>
-  <p>Mã trong Google của bạn là bản cũ, xem và xoá phiếu được nhưng chưa lưu được giá. Làm một lần, trên máy tính:</p>
+const UPDATE_BOX = `<div class="box"><h2>Cập nhật mã Google để có đặt lịch</h2>
+  <p>Mã trong Google của bạn là bản cũ nên khách chưa thấy nút đặt lịch. Làm một lần, trên máy tính, đúng thứ tự:</p>
   <ol class="steps">
     <li>Mở <a class="link" href="https://script.google.com/home" target="_blank" rel="noopener">Google Apps Script</a>, vào dự án đã tạo. Xoá hết mã cũ trong khung soạn thảo.</li>
     <li><button class="btn btn--sm btn--line" type="button" data-copycode>Sao chép mã</button> rồi dán vào, bấm nút lưu.</li>
+    <li>Chọn hàm <b>caiDat</b>, bấm <b>Run</b> (Chạy) và cho phép thêm quyền Lịch, gửi email. Phải làm bước này trước bước 4, nếu không sổ phiếu sẽ ngừng nhận phiếu.</li>
     <li>Bấm <b>Deploy → Manage deployments</b> (Triển khai → Quản lý bản triển khai), bấm hình cây bút, ở ô <b>Version</b> (Phiên bản) chọn <b>New version</b> (Phiên bản mới), rồi bấm <b>Deploy</b>. Không chọn New deployment, vì đường dẫn sẽ đổi.</li>
+    <li>Muốn thử thông báo: chọn hàm <b>thuThongBao</b>, bấm <b>Run</b>. Điện thoại sẽ có email ngay, và nhắc hẹn từ Google Calendar sau khoảng 5 phút.</li>
     <li>Quay lại đây bấm <b>Làm mới</b>. Phiếu cũ và mã quản lý giữ nguyên.</li>
   </ol></div>`;
 const finalPrice = (t, i) => t.final?.p[i.key] ?? i.price ?? null;
@@ -407,8 +416,9 @@ function ticketCard(t) {
   const menuImg = (p) => (/^(gallery|assets)\/[\w\-./]+$/.test(p || '') ? src(p) : /^https:\/\/lh3\.googleusercontent\.com\//.test(p || '') ? p : '');
   const priced = Object.keys(t.final?.p || {}).length > 0;
   const stale = priced && t.edits > t.final.e;
-  return `<article class="box tk" data-tk="${esc(t.id)}"><div class="box__head"><h2>Phiếu ${esc(t.code)}</h2><p class="adm__muted">Xác nhận ${esc(t.time)}${t.updated ? `, sửa lúc ${esc(t.updated)}` : ''}</p>
+  return `<article class="box tk" data-tk="${esc(t.id)}"><div class="box__head"><h2>Phiếu ${esc(t.code)}</h2><p class="adm__muted">${t.booking ? `Đặt lúc ${esc(t.time)} ngày ${esc(dmy(t.sent).slice(0, 5))}` : `Xác nhận ${esc(t.time)}`}${t.updated ? `, sửa lúc ${esc(t.updated)}` : ''}</p>
       <button class="ibtn ibtn--del" type="button" data-tkdel="${esc(t.id)}" aria-label="Xoá phiếu ${esc(t.code)}">${ic('del')}</button></div>
+    ${t.booking ? `<p class="tk__book"><b>Hẹn ${esc(t.booking.time)}</b> <span>${esc(t.booking.name)}</span> <a class="link" href="tel:${esc(t.booking.phone)}">Gọi ${esc(t.booking.phone)}</a> <a class="link" href="https://zalo.me/${esc(t.booking.phone)}" target="_blank" rel="noopener">Zalo</a></p>` : ''}
     ${stale ? '<p class="note tk__stale">Khách đã sửa phiếu sau khi bạn lưu giá. Kiểm tra lại giá rồi lưu lần nữa.</p>' : ''}
     <ul class="tk__items">${t.items.map((i) => {
       const url = i.kind === 'own' ? A.tk.photos.get(i.photo) : menuImg(i.img);
@@ -477,7 +487,7 @@ async function loadTicketPhotos(job) {
 
 async function deleteTicket(id) {
   const t = A.tk.data.tickets.find((x) => x.id === id);
-  if (!t || !confirm(`Xoá phiếu ${t.code} lúc ${t.time}? Phiếu không lấy lại được từ trang này.`)) return;
+  if (!t || !confirm(`Xoá phiếu ${t.code} ${t.booking ? `của ${t.booking.name}, hẹn ${t.booking.time} (xoá cả trên Google Calendar)` : `lúc ${t.time}`}? Phiếu không lấy lại được từ trang này.`)) return;
   const ov = $('[data-saving]'); ov.hidden = false; $('[data-saving-text]').textContent = 'Đang xoá phiếu...';
   try { await tkCall({ action: 'delete', id }); toast(`Đã xoá phiếu ${t.code}`); await loadTickets(A.tk.data.date); }
   catch (e) { alert(`Chưa xoá được: ${e.message}`); } finally { ov.hidden = true; }
