@@ -80,6 +80,11 @@
           "id": "bot",
           "label": "Đắp bột",
           "add": 180
+        },
+        {
+          "id": "lua-chon",
+          "label": "Dual Form",
+          "add": 200
         }
       ]
     },
@@ -100,26 +105,31 @@
         },
         {
           "id": "vuong-bo",
-          "label": "Vuông bo",
+          "label": "Vuông bo góc",
           "add": 0
         },
         {
           "id": "oval",
-          "label": "Oval",
+          "label": "Thang",
           "add": 0
         },
         {
           "id": "hanh-nhan",
-          "label": "Hạnh nhân",
+          "label": "Tròn",
           "add": 0
         },
         {
           "id": "ballerina",
-          "label": "Ballerina",
+          "label": "Oval",
           "add": 0
         },
         {
           "id": "nhon",
+          "label": "Tròn nhọn",
+          "add": 0
+        },
+        {
+          "id": "lua-chon",
           "label": "Nhọn",
           "add": 0
         }
