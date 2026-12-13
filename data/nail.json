@@ -164,8 +164,13 @@
       "choices": [
         {
           "id": "thao",
-          "label": "Tháo gel cũ",
+          "label": "Tháo sơn gel cũ",
           "add": 20
+        },
+        {
+          "id": "lua-chon",
+          "label": "Tháo móng úp, gel",
+          "add": 40
         },
         {
           "id": "cat-da",
