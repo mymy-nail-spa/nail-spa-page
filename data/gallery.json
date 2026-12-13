@@ -2,6 +2,17 @@
   "version": 2,
   "items": [
     {
+      "id": "ombre-202612131124093670",
+      "group": "ombre",
+      "src": "gallery/ombre/202612131124093670.jpg",
+      "w": 1059,
+      "h": 1399,
+      "name": "Nail tay mix màu",
+      "price": 100,
+      "added": "2026-12-13T11:24:09.465Z",
+      "hot": false
+    },
+    {
       "id": "trai-cay-20261212135852kvu0",
       "group": "trai-cay",
       "src": "gallery/trai-cay/20261212135852kvu0.jpg",
